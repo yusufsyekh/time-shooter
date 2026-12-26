@@ -1,1052 +1,677 @@
+```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Yusuf's Blox Time Shooter!</title>
-    <link rel="icon" type="image/jpeg" href="yusuf-icon.jpg" />
-<link rel="apple-touch-icon" href="yusuf-icon.jpg" />
-    <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#0ea5e9" />
-  <!-- Google Fonts: Fredoka (titles/scores) & Nunito (clean readable UI) -->
+  <title>Yusuf's Blox Time Shooter! — Katalog & Game Jam Analog</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@600;700;800;900&display=swap" rel="stylesheet" />
   <style>
     :root {
       --ink: #0f172a;
       --sky-top: #38bdf8;
       --sky-mid: #7dd3fc;
       --sky-bot: #bae6fd;
-      --grass-1: #4ade80;
-      --grass-2: #22c55e;
-      --grass-dark: #15803d;
-      --panel-bg: #ffffff;
-      --blue: #0ea5e9;
-      --blue-dark: #0369a1;
-      --green: #22c55e;
-      --green-dark: #15803d;
-      --amber: #f59e0b;
-      --amber-dark: #b45309;
-      --red: #ef4444;
-      --red-dark: #b91c1c;
-      --purple: #a855f7;
-      --purple-dark: #7e22ce;
-      --slate: #e2e8f0;
-      --slate-dark: #94a3b8;
     }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { scroll-behavior: smooth; }
 
-    html, body {
+    body {
       margin: 0;
       padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
       color: var(--ink);
-      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 52%, var(--sky-bot) 100%);
+      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 50%, var(--sky-bot) 100%);
+      overflow-x: hidden;
     }
 
-    button {
-      font-family: inherit;
-      color: inherit;
-      cursor: pointer;
-      border: none;
-      background: none;
-      touch-action: manipulation;
-    }
-
-    /* Background Canvas, FX Canvas, and Vignette NEVER block clicks */
-    #bgCanvas, #fxCanvas, #vignetteFlash {
+    /* Pixel / Blox Clouds Background */
+    .sky-layer {
       position: fixed;
       inset: 0;
-      width: 100%;
-      height: 100%;
       pointer-events: none;
-    }
-    #bgCanvas { z-index: 1; }
-    #fxCanvas { z-index: 40; }
-    #vignetteFlash {
-      z-index: 80;
-      opacity: 0;
-      background: radial-gradient(circle, transparent 48%, rgba(239, 68, 68, 0.72) 100%);
-      transition: opacity 0.14s ease-out;
-    }
-    #vignetteFlash.active { opacity: 1; }
-
-    /* Screens */
-    .screen {
-      display: none;
-      position: relative;
-      z-index: 10;
-      width: 100%;
-      height: 100vh;
-      height: 100dvh;
-      max-width: 1020px;
-      margin: 0 auto;
-      padding: 10px 14px;
-      flex-direction: column;
       overflow: hidden;
+      z-index: 0;
     }
-    .screen.active {
-      display: flex;
-      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    .blox-cloud {
+      position: absolute;
+      background: #ffffff;
+      border: 3px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 5px 0 rgba(14, 165, 233, 0.25);
+      border-radius: 3px;
+      opacity: 0.92;
+      animation: drift linear infinite;
     }
-
-    @keyframes popIn {
-      from { opacity: 0; transform: translateY(18px) scale(0.94); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-
-    .center-screen {
-      align-items: center;
-      justify-content: center;
-    }
-
-    /* Roblox Blocky Card Panel */
-    .panel {
-      width: 100%;
-      max-width: 590px;
-      background: rgba(255, 255, 255, 0.96);
-      border: 4px solid var(--ink);
-      border-radius: 24px;
-      padding: 18px;
-      box-shadow: 0 9px 0 var(--ink), 0 20px 40px rgba(15, 23, 42, 0.28);
-      text-align: center;
-    }
-    .panel-result {
-      max-width: 570px;
-      max-height: 94dvh;
-      overflow-y: auto;
-      padding: 16px;
-    }
-
-    /* Floating Title Hero */
-    .hero-blox-wrap {
-      display: flex;
-      justify-content: center;
-      margin-bottom: 4px;
-      animation: heroBounce 2.6s ease-in-out infinite;
-    }
-    @keyframes heroBounce {
-      0%, 100% { transform: translateY(0) rotate(-1.5deg); }
-      50% { transform: translateY(-8px) rotate(1.5deg); }
-    }
-
-    /* Outlined Game Typography */
-    .title {
-      font-family: 'Fredoka', sans-serif;
-      margin: 4px 0 4px;
-      font-size: clamp(28px, 6.8vw, 46px);
-      font-weight: 700;
-      line-height: 1.04;
-      color: #ffffff;
-      -webkit-text-stroke: 2.4px var(--ink);
-      text-shadow: 0 4px 0 var(--ink);
-      letter-spacing: 0.4px;
-    }
-    .title .gold {
-      color: #fde047;
-      -webkit-text-stroke: 2.4px var(--ink);
-      text-shadow: 0 4px 0 var(--ink);
-    }
-    .subtitle {
-      margin: 0 0 14px;
-      font-size: 13px;
-      font-weight: 900;
-      color: #334155;
-    }
-
-    /* Chunky Roblox Pills / Badges */
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 4px 11px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 900;
-      letter-spacing: 0.3px;
-      text-transform: uppercase;
-      border: 2.5px solid var(--ink);
-      box-shadow: 0 2px 0 var(--ink);
-      color: #ffffff;
-    }
-    .pill-blue { background: var(--blue); }
-    .pill-green { background: var(--green); }
-    .pill-amber { background: var(--amber); }
-    .pill-red { background: var(--red); }
-    .pill-purple { background: var(--purple); }
-    .pill-dark { background: #1e293b; color: #fde047; }
-
-    /* Tactile 3D Roblox Buttons & Stage Cards */
-    .card-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-      text-align: left;
-    }
-
-    .blox-btn, .choice-card {
-      position: relative;
-      border: 3.5px solid var(--ink);
-      border-radius: 18px;
-      overflow: hidden;
-      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.1s ease;
-    }
-    .blox-btn::before, .choice-card::before {
+    .blox-cloud::before, .blox-cloud::after {
       content: '';
       position: absolute;
-      top: 0; left: 0; right: 0;
-      height: 38%;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0) 100%);
-      pointer-events: none;
+      background: #ffffff;
+      border-radius: 3px;
     }
-    .blox-btn:hover, .choice-card:hover { filter: brightness(1.06); }
-    .blox-btn:active, .choice-card:active {
-      transform: translateY(4px);
-    }
-
-    .choice-card {
-      width: 100%;
-      padding: 14px 13px;
-      color: #ffffff;
-    }
-    .c-green { background: var(--green); box-shadow: 0 6px 0 var(--green-dark), 0 8px 0 var(--ink); }
-    .c-green:active { box-shadow: 0 2px 0 var(--green-dark), 0 4px 0 var(--ink); }
-    .c-amber { background: var(--amber); box-shadow: 0 6px 0 var(--amber-dark), 0 8px 0 var(--ink); }
-    .c-amber:active { box-shadow: 0 2px 0 var(--amber-dark), 0 4px 0 var(--ink); }
-    .c-blue { background: var(--blue); box-shadow: 0 6px 0 var(--blue-dark), 0 8px 0 var(--ink); }
-    .c-blue:active { box-shadow: 0 2px 0 var(--blue-dark), 0 4px 0 var(--ink); }
-    .c-red { background: var(--red); box-shadow: 0 6px 0 var(--red-dark), 0 8px 0 var(--ink); }
-    .c-red:active { box-shadow: 0 2px 0 var(--red-dark), 0 4px 0 var(--ink); }
-    .c-purple { background: var(--purple); box-shadow: 0 6px 0 var(--purple-dark), 0 8px 0 var(--ink); }
-    .c-purple:active { box-shadow: 0 2px 0 var(--purple-dark), 0 4px 0 var(--ink); }
-    .c-slate { background: var(--slate); color: var(--ink); box-shadow: 0 5px 0 var(--slate-dark), 0 7px 0 var(--ink); }
-    .c-slate:active { box-shadow: 0 1px 0 var(--slate-dark), 0 3px 0 var(--ink); }
-
-    .card-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 6px;
-      font-size: 18px;
-    }
-    .card-title {
-      font-family: 'Fredoka', sans-serif;
-      font-size: 19px;
-      font-weight: 700;
-      margin-bottom: 3px;
-      text-shadow: 0 2px 0 rgba(15, 23, 42, 0.45);
-    }
-    .card-desc {
-      font-size: 12px;
-      font-weight: 800;
-      line-height: 1.3;
-      opacity: 0.96;
+    .c1 { width: 120px; height: 32px; top: 9%; left: -150px; animation-duration: 36s; }
+    .c1::before { width: 54px; height: 22px; top: -16px; left: 18px; }
+    .c1::after { width: 36px; height: 16px; top: -10px; left: 66px; }
+    .c2 { width: 150px; height: 38px; top: 28%; left: -190px; animation-duration: 48s; animation-delay: -15s; }
+    .c2::before { width: 70px; height: 24px; top: -18px; left: 26px; }
+    .c2::after { width: 40px; height: 16px; top: -10px; left: 92px; }
+    .c3 { width: 104px; height: 26px; top: 58%; left: -140px; animation-duration: 40s; animation-delay: -22s; }
+    .c3::before { width: 46px; height: 18px; top: -14px; left: 20px; }
+    .c4 { width: 138px; height: 34px; top: 80%; left: -170px; animation-duration: 44s; animation-delay: -8s; }
+    .c4::before { width: 60px; height: 20px; top: -15px; left: 32px; }
+    @keyframes drift {
+      from { transform: translateX(0); }
+      to { transform: translateX(calc(100vw + 280px)); }
     }
 
-    .btn-action {
-      width: 100%;
-      padding: 12px 16px;
-      font-family: 'Fredoka', sans-serif;
-      font-size: 16px;
-      font-weight: 700;
-      color: #ffffff;
-      text-shadow: 0 2px 0 rgba(15, 23, 42, 0.45);
-    }
-    .btn-mini {
-      padding: 7px 13px;
-      font-family: 'Fredoka', sans-serif;
-      font-size: 13px;
-      font-weight: 700;
-      border-radius: 12px;
-    }
-    .btn-history-cta {
-      padding: 11px 22px;
-      font-family: 'Fredoka', sans-serif;
-      font-size: 15px;
-      font-weight: 700;
-      color: #ffffff;
-      text-shadow: 0 2px 0 rgba(15, 23, 42, 0.4);
-    }
-
-    .row-between {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .hidden { display: none !important; }
-
-    /* ===== MODALS ===== */
-    .modal-overlay {
+    /* FX Canvas */
+    #fxCanvas {
       position: fixed;
       inset: 0;
-      z-index: 100;
-      background: rgba(15, 23, 42, 0.68);
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 120;
+    }
+
+    /* Chunky Roblox Cards & Typography */
+    .blox-panel {
+      background: #ffffff;
+      border: 4px solid var(--ink);
+      border-radius: 26px;
+      box-shadow: 0 8px 0 var(--ink);
+    }
+    .blox-card {
+      background: #ffffff;
+      border: 4px solid var(--ink);
+      border-radius: 22px;
+      box-shadow: 0 6px 0 var(--ink);
+    }
+    .arcade-title {
+      font-family: 'Fredoka', 'Inter', sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      line-height: 1.08;
+      -webkit-text-stroke: 1.5px var(--ink);
+      text-shadow: 0 3px 0 var(--ink);
+    }
+
+    /* Chunky 3D Buttons */
+    .blox-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 3.5px solid var(--ink);
+      border-radius: 16px;
+      font-weight: 900;
+      box-shadow: 0 5px 0 var(--ink);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.1s ease;
+      cursor: pointer;
+    }
+    .blox-btn:hover { filter: brightness(1.05); }
+    .blox-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+    .blox-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    .btn-green { background: linear-gradient(180deg, #4ade80 0%, #22c55e 100%); color: #fff; text-shadow: 0 2px 0 rgba(15,23,42,.35); }
+    .btn-amber { background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%); color: #fff; text-shadow: 0 2px 0 rgba(15,23,42,.35); }
+    .btn-blue  { background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%); color: #fff; text-shadow: 0 2px 0 rgba(15,23,42,.35); }
+    .btn-purple{ background: linear-gradient(180deg, #c084fc 0%, #9333ea 100%); color: #fff; text-shadow: 0 2px 0 rgba(15,23,42,.35); }
+    .btn-rose  { background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%); color: #fff; text-shadow: 0 2px 0 rgba(15,23,42,.35); }
+    .btn-wa    { background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%); color: #fff; text-shadow: 0 2px 0 rgba(15,23,42,.35); }
+    .btn-white { background: #f8fafc; color: var(--ink); }
+
+    .blox-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 2.5px solid var(--ink);
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      box-shadow: 0 2px 0 var(--ink);
+    }
+
+    /* Accordion */
+    .acc-item {
+      background: #f8fafc;
+      border: 3.5px solid var(--ink);
+      border-radius: 18px;
+      box-shadow: 0 4px 0 var(--ink);
+      overflow: hidden;
+    }
+    .acc-content { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.25s ease; }
+    .acc-item.open .acc-content { grid-template-rows: 1fr; }
+    .acc-inner { overflow: hidden; }
+    .acc-icon { transition: transform 0.25s ease; }
+    .acc-item.open .acc-icon { transform: rotate(180deg); }
+
+    /* Roblox Baseplate Green Shooting Range */
+    .roblox-baseplate {
+      background-color: #22c55e;
+      background-image:
+        radial-gradient(circle, #4ade80 4px, transparent 4.5px),
+        linear-gradient(to right, rgba(15, 23, 42, 0.14) 2px, transparent 2px),
+        linear-gradient(to bottom, rgba(15, 23, 42, 0.14) 2px, transparent 2px);
+      background-size: 36px 36px, 36px 36px, 36px 36px;
+      background-position: 18px 18px, 0 0, 0 0;
+      border: 4px solid var(--ink);
+      border-radius: 22px;
+      box-shadow: 0 6px 0 var(--ink);
+    }
+
+    /* 4 Colored Crate Target Buttons (A=Blue, B=Green, C=Orange, D=Purple) */
+    .crate-target {
+      border: 4px solid var(--ink);
+      border-radius: 18px;
+      box-shadow: 0 6px 0 var(--ink);
+      padding: 8px 6px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 92px;
+      text-align: center;
+      cursor: crosshair;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, opacity 0.15s ease;
+    }
+    .crate-target:hover { filter: brightness(1.06); transform: translateY(-2px); }
+    .crate-target:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
+    .crate-a { background: #0ea5e9; }
+    .crate-b { background: #22c55e; }
+    .crate-c { background: #f59e0b; }
+    .crate-d { background: #a855f7; }
+    .crate-accent-bar { display: flex; gap: 5px; opacity: 0.7; }
+    .crate-accent-bar span { width: 14px; height: 4px; border-radius: 999px; background: rgba(15, 23, 42, 0.35); }
+    .crate-correct { background: #16a34a !important; box-shadow: 0 6px 0 #052e16 !important; transform: scale(1.03); }
+    .crate-wrong { background: #e11d48 !important; box-shadow: 0 6px 0 #4c0519 !important; }
+    .crate-dim { opacity: 0.4; pointer-events: none; }
+
+    /* Big Orange-Yellow Clock Frame */
+    .game-clock-frame {
+      padding: 10px;
+      border-radius: 50%;
+      background: #f59e0b;
+      border: 6px solid var(--ink);
+      box-shadow: 0 8px 0 var(--ink);
+      line-height: 0;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .shake { animation: shake 0.32s ease-in-out; }
+
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translate(-50%, 0) scale(0.8); }
+      20% { opacity: 1; transform: translate(-50%, -18px) scale(1.15); }
+      100% { opacity: 0; transform: translate(-50%, -56px) scale(1); }
+    }
+    .score-pop {
+      position: fixed;
+      z-index: 130;
+      pointer-events: none;
+      font-size: 24px;
+      font-weight: 900;
+      -webkit-text-stroke: 1.5px #0f172a;
+      text-shadow: 0 3px 0 #0f172a;
+      animation: floatUp 0.9s ease-out forwards;
+    }
+
+    /* Fullscreen Overlay */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: linear-gradient(180deg, #38bdf8 0%, #7dd3fc 50%, #bae6fd 100%);
+      overflow-y: auto;
+    }
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 110;
+      background: rgba(15, 23, 42, 0.65);
       backdrop-filter: blur(4px);
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 16px;
     }
-    .modal-box {
-      width: 100%;
-      max-width: 350px;
-      background: #ffffff;
-      border: 4px solid var(--ink);
-      border-radius: 24px;
-      padding: 20px;
-      text-align: center;
-      box-shadow: 0 8px 0 var(--ink), 0 20px 44px rgba(15, 23, 42, 0.4);
-      animation: popIn 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-    .pin-input {
-      width: 100%;
-      padding: 12px;
-      margin: 12px 0 8px;
-      border-radius: 14px;
-      border: 3px solid var(--ink);
-      background: #f1f5f9;
-      color: var(--ink);
-      font-family: 'Fredoka', sans-serif;
-      font-size: 24px;
-      font-weight: 700;
-      text-align: center;
-      letter-spacing: 6px;
-      outline: none;
-      user-select: text;
-      -webkit-user-select: text;
-    }
-    .pin-input:focus { border-color: var(--blue); background: #ffffff; }
-    .pin-error { color: var(--red); font-size: 12px; font-weight: 900; min-height: 18px; margin-bottom: 10px; }
-
-    /* ===== HISTORY LIST & DETAIL MODAL ===== */
-    .history-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      max-height: 56dvh;
-      overflow-y: auto;
-      text-align: left;
-      margin-top: 12px;
-      padding: 2px 4px 6px 2px;
-    }
-    .history-item {
-      width: 100%;
-      padding: 12px 13px;
-      border-radius: 16px;
-      background: #f8fafc;
-      border: 3px solid var(--ink);
-      box-shadow: 0 4px 0 var(--ink);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      text-align: left;
-      cursor: pointer;
-      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.1s ease;
-    }
-    .history-item:hover { background: #e0f2fe; }
-    .history-item:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
-    .history-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .history-time { color: var(--blue-dark); font-weight: 900; font-size: 11px; }
-    .history-title { font-weight: 900; color: var(--ink); font-size: 13px; }
-    .history-hint { font-size: 11px; color: var(--amber-dark); font-weight: 900; margin-top: 2px; }
-    .history-stats { text-align: right; font-weight: 900; flex-shrink: 0; white-space: nowrap; }
-    .history-counts { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-    .history-counts span { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
-
-    .detail-modal-box { max-width: 480px; max-height: 88dvh; overflow-y: auto; text-align: left; }
-    .detail-summary {
-      margin: 10px 0 12px;
-      padding: 10px 12px;
-      border-radius: 14px;
-      background: #f1f5f9;
-      border: 2.5px solid var(--ink);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      font-size: 12px;
-    }
-
-    /* ===== GAME LAYOUT ===== */
-    #screen-game { gap: 6px; justify-content: flex-start; }
-
-    .hud {
-      flex-shrink: 0;
-      background: rgba(255, 255, 255, 0.96);
-      border: 3.5px solid var(--ink);
-      border-radius: 18px;
-      padding: 7px 10px;
-      box-shadow: 0 5px 0 var(--ink);
-    }
-    .hud-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      flex-wrap: wrap;
-      font-size: 12px;
-      font-weight: 900;
-    }
-    .hud-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .hud-score {
-      font-family: 'Fredoka', sans-serif;
-      color: #fde047;
-      font-size: 20px;
-      font-weight: 700;
-      -webkit-text-stroke: 1.5px var(--ink);
-      text-shadow: 0 2px 0 var(--ink);
-    }
-    .hud-lives { font-size: 15px; letter-spacing: 1px; }
-    .progress-track {
-      margin-top: 6px;
-      width: 100%;
-      height: 10px;
-      border-radius: 999px;
-      background: #cbd5e1;
-      border: 2px solid var(--ink);
-      overflow: hidden;
-    }
-    .progress-fill {
-      height: 100%;
-      width: 10%;
-      background: linear-gradient(90deg, #22c55e, #0ea5e9, #f59e0b);
-      transition: width 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-
-    .live-strip {
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      overflow-x: auto;
-      padding: 2px 2px 4px;
-      font-size: 11px;
-      font-weight: 900;
-    }
-    .live-chip {
-      flex-shrink: 0;
-      white-space: nowrap;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: #ffffff;
-      border: 2.5px solid var(--ink);
-      box-shadow: 0 2px 0 var(--ink);
-      color: var(--ink);
-    }
-    .live-chip.me { background: #fde047; color: var(--ink); }
-    .live-chip .pts { color: var(--blue-dark); margin-left: 3px; font-family: 'Fredoka', sans-serif; }
-
-    /* Chunky Roblox Analog Clock Frame */
-    .clock-zone {
-      flex-shrink: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      margin-top: 2px;
-    }
-    .clock-frame {
-      position: relative;
-      padding: 8px;
-      border-radius: 50%;
-      background: #f59e0b;
-      border: 4px solid var(--ink);
-      box-shadow: 0 7px 0 var(--ink), 0 12px 24px rgba(15, 23, 42, 0.25);
-      line-height: 0;
-    }
-    #analogClock { width: 192px; height: 192px; display: block; }
-    .answer-reveal {
-      min-height: 22px;
-      margin-top: 5px;
-      font-family: 'Fredoka', sans-serif;
-      font-size: 14px;
-      font-weight: 700;
-      text-align: center;
-      padding: 0 10px;
-      border-radius: 999px;
-    }
-
-    /* 4 Roblox 3D Studded Crate Targets (A-D) */
-    #targetsGrid {
-      position: relative;
-      z-index: 20;
-      flex-shrink: 0;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-      width: 100%;
-    }
-    .crate-card {
-      position: relative;
-      z-index: 20;
-      cursor: crosshair;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      min-height: 86px;
-      padding: 16px 8px 10px;
-      border-radius: 16px;
-      border: 3.5px solid var(--ink);
-      text-align: center;
-      color: #ffffff;
-      transition: transform 0.08s ease, box-shadow 0.08s ease, opacity 0.14s ease, filter 0.1s ease;
-    }
-    /* Roblox studs strip along the top of each crate */
-    .crate-studs {
-      position: absolute;
-      top: 4px;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      gap: 6px;
-      pointer-events: none;
-    }
-    .crate-stud {
-      width: 12px;
-      height: 6px;
-      border-radius: 4px;
-      background: rgba(255, 255, 255, 0.35);
-      border: 1.5px solid rgba(15, 23, 42, 0.35);
-    }
-    .crate-0 { background: var(--blue); box-shadow: 0 6px 0 var(--blue-dark), 0 9px 0 var(--ink); }
-    .crate-1 { background: var(--green); box-shadow: 0 6px 0 var(--green-dark), 0 9px 0 var(--ink); }
-    .crate-2 { background: var(--amber); box-shadow: 0 6px 0 var(--amber-dark), 0 9px 0 var(--ink); }
-    .crate-3 { background: var(--purple); box-shadow: 0 6px 0 var(--purple-dark), 0 9px 0 var(--ink); }
-
-    .crate-card:hover { filter: brightness(1.07); transform: translateY(-2px); }
-    .crate-card:active { transform: translateY(5px); box-shadow: 0 1px 0 rgba(15, 23, 42, 0.9) !important; }
-
-    .crate-letter {
-      width: 24px;
-      height: 24px;
-      border-radius: 7px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: 'Fredoka', sans-serif;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--ink);
-      background: #ffffff;
-      border: 2px solid var(--ink);
-    }
-    .crate-label {
-      font-family: 'Fredoka', sans-serif;
-      font-size: clamp(12px, 1.9vw, 15px);
-      font-weight: 700;
-      line-height: 1.15;
-      color: #ffffff;
-      text-shadow: 0 2px 0 rgba(15, 23, 42, 0.55);
-      word-break: break-word;
-    }
-    .crate-correct {
-      background: #16a34a !important;
-      box-shadow: 0 6px 0 #14532d, 0 9px 0 var(--ink), 0 0 22px rgba(34, 197, 94, 0.85) !important;
-    }
-    .crate-wrong {
-      background: #ef4444 !important;
-      box-shadow: 0 6px 0 #991b1b, 0 9px 0 var(--ink), 0 0 22px rgba(239, 68, 68, 0.85) !important;
-    }
-    .crate-dim { opacity: 0.38; pointer-events: none; }
-
-    /* Short Answer Box */
-    .short-answer-box {
-      position: relative;
-      z-index: 20;
-      flex-shrink: 0;
-      width: 100%;
-      max-width: 640px;
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 12px;
-      border-radius: 18px;
-      background: #ffffff;
-      border: 3.5px solid var(--ink);
-      box-shadow: 0 6px 0 var(--ink);
-    }
-    .short-answer-box.sa-correct { border-color: var(--green-dark) !important; background: #dcfce7; }
-    .short-answer-box.sa-wrong { border-color: var(--red-dark) !important; background: #fee2e2; }
-    .short-input {
-      flex: 1 1 auto;
-      min-width: 0;
-      padding: 11px 13px;
-      border-radius: 12px;
-      border: 3px solid var(--ink);
-      background: #f8fafc;
-      color: var(--ink);
-      font-size: clamp(14px, 2vw, 16px);
-      font-weight: 800;
-      outline: none;
-      user-select: text;
-      -webkit-user-select: text;
-    }
-    .short-input:focus { border-color: var(--blue); background: #ffffff; }
-    .btn-fire-short {
-      flex-shrink: 0;
-      padding: 11px 18px;
-      font-family: 'Fredoka', sans-serif;
-      font-size: 15px;
-      font-weight: 700;
-      color: #ffffff;
-      white-space: nowrap;
-      text-shadow: 0 2px 0 rgba(15, 23, 42, 0.45);
-    }
-
-    /* 3D Perspective Roblox Studded Baseplate Shooting Range */
-    #shootingRange {
-      position: relative;
-      flex: 1 1 auto;
-      min-height: 128px;
-      width: 100%;
-      border-radius: 20px;
-      border: 3.5px solid var(--ink);
-      box-shadow: inset 0 6px 0 rgba(255, 255, 255, 0.25), 0 6px 0 var(--ink);
-      background-color: #22c55e;
-      background-image:
-        radial-gradient(circle at 25% 25%, rgba(255,255,255,0.28) 2px, transparent 3px),
-        radial-gradient(circle at 75% 75%, rgba(21,128,61,0.35) 2px, transparent 3px),
-        linear-gradient(90deg, rgba(15,23,42,0.12) 1px, transparent 1px),
-        linear-gradient(0deg, rgba(15,23,42,0.12) 1px, transparent 1px);
-      background-size: 28px 28px;
-      overflow: hidden;
-    }
-    .range-hint {
-      position: absolute;
-      top: 8px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 11px;
-      font-weight: 900;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
-      color: #ffffff;
-      background: rgba(15, 23, 42, 0.65);
-      padding: 3px 10px;
-      border-radius: 999px;
-      white-space: nowrap;
-      pointer-events: none;
-    }
-    #playerAvatar {
-      position: absolute;
-      bottom: 4px;
-      left: 50%;
-      transform: translateX(-50%);
-      transition: left 0.1s cubic-bezier(0.22, 1, 0.36, 1);
-      filter: drop-shadow(0 5px 0 rgba(15, 23, 42, 0.35));
-      pointer-events: none;
-    }
-
-    /* Game Juice */
-    @keyframes shakeAnim {
-      0%, 100% { transform: translate(0, 0); }
-      20% { transform: translate(-8px, 3px); }
-      40% { transform: translate(8px, -3px); }
-      60% { transform: translate(-6px, -2px); }
-      80% { transform: translate(6px, 2px); }
-    }
-    .shake { animation: shakeAnim 0.34s ease-in-out; }
-
-    @keyframes floatPop {
-      0% { opacity: 0; transform: translate(-50%, 0) scale(0.6); }
-      25% { opacity: 1; transform: translate(-50%, -22px) scale(1.22); }
-      60% { opacity: 1; transform: translate(-50%, -34px) scale(1.0); }
-      100% { opacity: 0; transform: translate(-50%, -66px) scale(1.05); }
-    }
-    .score-pop {
-      position: fixed;
-      z-index: 90;
-      pointer-events: none;
-      font-family: 'Fredoka', sans-serif;
-      font-size: 26px;
-      font-weight: 700;
-      -webkit-text-stroke: 2px var(--ink);
-      text-shadow: 0 3px 0 var(--ink);
-      animation: floatPop 0.92s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-    }
-
-    /* Result Screen */
-    .result-stars { font-size: 42px; margin-bottom: 2px; }
-    .result-title {
-      font-family: 'Fredoka', sans-serif;
-      margin: 0 0 2px;
-      font-size: 28px;
-      font-weight: 700;
-      color: var(--ink);
-    }
-    .result-msg { margin: 0 0 12px; color: #334155; font-size: 13px; font-weight: 800; }
-    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-    .stat-box {
-      padding: 9px;
-      border-radius: 16px;
-      background: #f8fafc;
-      border: 3px solid var(--ink);
-      box-shadow: 0 4px 0 var(--ink);
-    }
-    .stat-label { font-size: 11px; color: #475569; font-weight: 900; }
-    .stat-val { font-family: 'Fredoka', sans-serif; font-size: 26px; font-weight: 700; margin-top: 2px; }
-
-    .standings-list, .review-list {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      max-height: 190px;
-      overflow-y: auto;
-      text-align: left;
-      padding-right: 3px;
-    }
-    .standing-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 12px;
-      border-radius: 12px;
-      font-size: 13px;
-      font-weight: 900;
-      background: #f1f5f9;
-      border: 2.5px solid var(--ink);
-    }
-    .standing-row.me { background: #fde047; }
-
-    .perfect-badge {
-      margin-bottom: 12px;
-      padding: 10px 12px;
-      border-radius: 14px;
-      background: #dcfce7;
-      border: 3px solid var(--green-dark);
-      color: #166534;
-      font-size: 13px;
-      font-weight: 900;
-    }
-    .result-actions { display: flex; flex-direction: column; gap: 9px; margin-top: 6px; }
-    .btn-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
-
-    .review-section { margin-top: 14px; padding-top: 12px; border-top: 3px dashed #cbd5e1; text-align: left; }
-    .review-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 13px; font-weight: 900; color: var(--red-dark); }
-    .review-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px;
-      border-radius: 14px;
-      background: #fff1f2;
-      border: 2.5px solid var(--ink);
-      box-shadow: 0 3px 0 var(--ink);
-    }
-    .review-clock { flex-shrink: 0; padding: 3px; border-radius: 50%; background: #ffffff; border: 2px solid var(--ink); line-height: 0; }
-    .review-text { flex: 1; min-width: 0; font-size: 12px; line-height: 1.38; font-weight: 800; }
-    .review-time { color: var(--blue-dark); font-weight: 900; }
-    .review-wrong { color: var(--red-dark); font-weight: 900; word-break: break-word; }
-    .review-right { color: var(--green-dark); font-weight: 900; word-break: break-word; }
-
-    @media (max-width: 600px) {
-      .panel { padding: 14px; }
-      .card-grid { grid-template-columns: 1fr; }
-      #analogClock { width: 164px; height: 164px; }
-      #targetsGrid { gap: 7px; }
-      .crate-card { padding: 14px 5px 8px; min-height: 76px; border-radius: 14px; }
-      .crate-letter { width: 21px; height: 21px; font-size: 11px; }
-      .short-answer-box { flex-direction: column; align-items: stretch; }
-      .btn-fire-short { width: 100%; }
-      .btn-row { grid-template-columns: 1fr; }
-    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body>
-  <canvas id="bgCanvas"></canvas>
-  <canvas id="fxCanvas"></canvas>
-  <div id="vignetteFlash"></div>
+  <!-- Animated Pixel Clouds -->
+  <div class="sky-layer" aria-hidden="true">
+    <div class="blox-cloud c1"></div>
+    <div class="blox-cloud c2"></div>
+    <div class="blox-cloud c3"></div>
+    <div class="blox-cloud c4"></div>
+  </div>
 
-  <!-- ================= SLIDE 1: LEVEL SELECT ================= -->
-  <section id="screen-level" class="screen center-screen active">
-    <div class="panel">
-      <div class="hero-blox-wrap">
-        <!-- Cute Blocky Roblox-style Character Icon -->
-        <svg width="78" height="72" viewBox="0 0 80 76" aria-hidden="true">
-          <!-- Torso -->
-          <rect x="20" y="34" width="32" height="28" rx="4" fill="#0ea5e9" stroke="#0f172a" stroke-width="3.5" />
-          <!-- Left Arm -->
-          <rect x="8" y="36" width="12" height="24" rx="4" fill="#fde047" stroke="#0f172a" stroke-width="3.5" />
-          <!-- Right Arm holding Blaster -->
-          <rect x="52" y="34" width="14" height="12" rx="4" fill="#fde047" stroke="#0f172a" stroke-width="3.5" />
-          <!-- Blaster -->
-          <rect x="58" y="28" width="20" height="11" rx="3" fill="#22d3ee" stroke="#0f172a" stroke-width="3" />
-          <rect x="74" y="30" width="5" height="7" fill="#fde047" />
-          <!-- Head -->
-          <rect x="22" y="6" width="28" height="26" rx="6" fill="#fde047" stroke="#0f172a" stroke-width="3.5" />
-          <!-- Hair/Cap -->
-          <rect x="20" y="4" width="32" height="10" rx="4" fill="#ef4444" stroke="#0f172a" stroke-width="3" />
-          <rect x="44" y="8" width="12" height="5" rx="2" fill="#ef4444" stroke="#0f172a" stroke-width="2.5" />
-          <!-- Classic Roblox Smile -->
-          <circle cx="31" cy="20" r="2.2" fill="#0f172a" />
-          <circle cx="41" cy="20" r="2.2" fill="#0f172a" />
-          <path d="M 30 25 Q 36 30 42 25" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round" />
-          <!-- Legs -->
-          <rect x="22" y="62" width="12" height="12" rx="3" fill="#22c55e" stroke="#0f172a" stroke-width="3.5" />
-          <rect x="38" y="62" width="12" height="12" rx="3" fill="#22c55e" stroke="#0f172a" stroke-width="3.5" />
+  <!-- Laser & Particle FX Canvas -->
+  <canvas id="fxCanvas"></canvas>
+
+  <!-- ==================== STICKY NAVBAR ==================== -->
+  <nav class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b-4 border-slate-900 shadow-[0_4px_0_rgba(15,23,42,0.12)]">
+    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <a href="#top" class="flex items-center gap-2 shrink-0">
+        <span class="w-9 h-9 rounded-xl bg-sky-400 border-3 border-slate-900 flex items-center justify-center shadow-[0_2px_0_#0f172a]" style="border-width:3px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round">
+            <circle cx="12" cy="12" r="9" fill="#fde047"></circle>
+            <polyline points="12 7 12 12 15.5 14"></polyline>
+          </svg>
+        </span>
+        <span class="font-black text-sm sm:text-base text-slate-900 whitespace-nowrap">Yusuf's Blox Time Shooter!</span>
+      </a>
+      <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
+        <a href="#katalog" class="px-2.5 py-1.5 rounded-xl font-extrabold text-xs sm:text-sm text-slate-700 hover:bg-sky-100 whitespace-nowrap">Katalog</a>
+        <a href="#rumus" class="px-2.5 py-1.5 rounded-xl font-extrabold text-xs sm:text-sm text-slate-700 hover:bg-sky-100 whitespace-nowrap">Rumus</a>
+        <a href="#main-game" class="px-2.5 py-1.5 rounded-xl font-extrabold text-xs sm:text-sm text-slate-700 hover:bg-sky-100 whitespace-nowrap">Main Game</a>
+        <button id="btnNavHistory" type="button" class="blox-btn btn-blue px-3 py-1.5 text-xs whitespace-nowrap">📊 Riwayat Bunda</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ==================== MAIN SCROLLING CATALOG PAGE ==================== -->
+  <main id="top" class="relative z-10 max-w-5xl mx-auto px-4 py-6 sm:py-8 space-y-10 pb-16">
+
+    <!-- 1. HERO SINGKAT -->
+    <header class="blox-panel p-6 sm:p-8 text-center">
+      <div class="flex justify-center mb-2">
+        <!-- SVG Blox Character -->
+        <svg width="96" height="96" viewBox="0 0 110 110" aria-label="Karakter Blox Yusuf">
+          <rect x="30" y="8" width="44" height="14" rx="4" fill="#ef4444" stroke="#0f172a" stroke-width="4" />
+          <rect x="44" y="16" width="38" height="8" rx="3" fill="#dc2626" stroke="#0f172a" stroke-width="4" />
+          <rect x="34" y="22" width="36" height="30" rx="5" fill="#fde047" stroke="#0f172a" stroke-width="4" />
+          <rect x="43" y="31" width="5" height="6" rx="1.5" fill="#0f172a" />
+          <rect x="57" y="31" width="5" height="6" rx="1.5" fill="#0f172a" />
+          <path d="M44 42 Q52 49 60 42" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round" />
+          <rect x="18" y="54" width="14" height="28" rx="4" fill="#facc15" stroke="#0f172a" stroke-width="4" />
+          <rect x="32" y="52" width="40" height="32" rx="4" fill="#0ea5e9" stroke="#0f172a" stroke-width="4" />
+          <rect x="72" y="54" width="14" height="16" rx="4" fill="#facc15" stroke="#0f172a" stroke-width="4" />
+          <rect x="76" y="48" width="26" height="14" rx="3" fill="#0284c7" stroke="#0f172a" stroke-width="4" />
+          <rect x="94" y="51" width="9" height="8" rx="1.5" fill="#fde047" stroke="#0f172a" stroke-width="2.5" />
+          <rect x="34" y="84" width="17" height="18" rx="3" fill="#22c55e" stroke="#0f172a" stroke-width="4" />
+          <rect x="53" y="84" width="17" height="18" rx="3" fill="#22c55e" stroke="#0f172a" stroke-width="4" />
         </svg>
       </div>
-
-      <div class="pill pill-purple" style="margin-bottom:4px;">🧱 Blox-Shooter Grade 4</div>
-      <h1 class="title">YUSUF'S BLOX<br /><span class="gold">TIME SHOOTER!</span></h1>
-      <p class="subtitle">720 soal jam bahasa Inggris • Tembak peti jawaban yang benar!</p>
-
-      <div class="card-grid">
-        <button id="btnLevel1" type="button" class="choice-card c-green">
-          <div class="card-top">
-            <span class="pill pill-dark">144 SOAL</span>
-            <span>🟩</span>
-          </div>
-          <div class="card-title">Level 1: Kelipatan 5</div>
-          <div class="card-desc">Semua 144 kombinasi jam 1–12 &amp; menit 00–55</div>
-        </button>
-
-        <button id="btnLevel2" type="button" class="choice-card c-amber">
-          <div class="card-top">
-            <span class="pill pill-dark">576 SOAL</span>
-            <span>🟨</span>
-          </div>
-          <div class="card-title">Level 2: Spesifik</div>
-          <div class="card-desc">Semua 576 kombinasi menit non-kelipatan 5</div>
-        </button>
+      <div class="mb-3">
+        <span class="blox-badge bg-purple-500 text-white">🧱 BLOX-SHOOTER GRADE 4</span>
       </div>
-
-      <div style="margin-top:16px;">
-        <button id="btnOpenHistory" type="button" class="blox-btn c-blue btn-history-cta">
-          📊 Riwayat Pantau Bunda
-        </button>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= SLIDE 2: MODE SELECT ================= -->
-  <section id="screen-mode" class="screen center-screen">
-    <div class="panel">
-      <div class="row-between" style="margin-bottom:10px;">
-        <button id="btnBackToLevel" type="button" class="blox-btn c-slate btn-mini">← Ganti Level</button>
-        <span id="modeLevelBadge" class="pill pill-green">Level 1: Kelipatan 5</span>
-      </div>
-
-      <h2 class="title" style="font-size:32px; margin-top:2px;">Pilih Mode <span class="gold">Main!</span></h2>
-      <p class="subtitle">Pilih arena tembak &amp; langsung gas!</p>
-
-      <div class="card-grid">
-        <button id="btnModeSolo" type="button" class="choice-card c-blue">
-          <div class="card-top">
-            <span class="pill pill-dark">PILIHAN GANDA</span>
-            <span>🚀</span>
-          </div>
-          <div class="card-title">Mode SOLO</div>
-          <div class="card-desc">10 soal acak, 3 nyawa, combo streak!</div>
-        </button>
-
-        <button id="btnModeClass" type="button" class="choice-card c-red">
-          <div class="card-top">
-            <span class="pill pill-dark">RANK 1–8</span>
-            <span>🏆</span>
-          </div>
-          <div class="card-title">Kelas LIVE</div>
-          <div class="card-desc">Lawan Khalil, Naufal, Ummu, Maryam, Aisyah, Habibi &amp; Arfan!</div>
-        </button>
-
-        <button id="btnModeShort" type="button" class="choice-card c-purple" style="grid-column: 1 / -1;">
-          <div class="card-top">
-            <span class="pill pill-dark">KETIK JAWABAN</span>
-            <span>⌨️</span>
-          </div>
-          <div class="card-title">Mode Isian Singkat (Ketik)</div>
-          <div class="card-desc">Ketik jam dalam Bahasa Inggris lalu tekan Enter atau TEMBAK!</div>
-        </button>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= SLIDE 3: GAME SCREEN ================= -->
-  <section id="screen-game" class="screen">
-    <header class="hud">
-      <div class="hud-row">
-        <div class="hud-group">
-          <button id="btnGameMenu" type="button" class="blox-btn c-slate btn-mini">🏠 Menu</button>
-          <span id="hudLevelBadge" class="pill pill-green">Lv.1 • Solo</span>
-          <span class="pill pill-blue"><span id="hudQNum">1</span>/<span id="hudQTotal">10</span></span>
-          <span id="hudCombo" class="pill pill-amber hidden">🔥 x<span id="hudComboVal">2</span></span>
-          <span id="hudRankBadge" class="pill pill-red hidden">Rank #<span id="hudRankVal">1</span></span>
-        </div>
-
-        <div class="hud-group">
-          <span class="hud-score">⭐ <span id="hudScore">0</span></span>
-          <span id="hudLives" class="hud-lives">❤️❤️❤️</span>
-          <button id="btnMute" type="button" class="blox-btn c-slate btn-mini" title="Suara On/Off">🔊</button>
-        </div>
-      </div>
-      <div class="progress-track">
-        <div id="progressBar" class="progress-fill"></div>
+      <h1 class="arcade-title text-3xl sm:text-5xl text-white mb-1">YUSUF'S BLOX</h1>
+      <h2 class="arcade-title text-3xl sm:text-5xl text-amber-300 mb-3">TIME SHOOTER!</h2>
+      <p class="text-sm sm:text-base font-extrabold text-slate-700 max-w-xl mx-auto mb-6">
+        Kuasai <strong>720 soal jam bahasa Inggris</strong> • Pelajari katalognya dulu, lalu tembak peti jawabannya!
+      </p>
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <a href="#katalog" class="blox-btn btn-blue px-6 py-3 text-sm">📚 Lihat Katalog</a>
+        <a href="#main-game" class="blox-btn btn-green px-6 py-3 text-sm">🚀 Langsung Main</a>
       </div>
     </header>
 
-    <div id="liveStrip" class="live-strip hidden"></div>
-
-    <div class="clock-zone">
-      <div class="clock-frame">
-        <svg id="analogClock" viewBox="0 0 220 220" width="192" height="192" aria-label="Jam Analog"></svg>
-      </div>
-      <div id="answerReveal" class="answer-reveal"></div>
-    </div>
-
-    <div id="targetsGrid"></div>
-
-    <form id="shortAnswerBox" class="short-answer-box hidden" autocomplete="off">
-      <input
-        id="shortAnswerInput"
-        type="text"
-        class="short-input"
-        placeholder="Ketik Bahasa Inggris, contoh: half past six"
-        autocapitalize="none"
-        autocorrect="off"
-        spellcheck="false"
-      />
-      <button id="btnSubmitShort" type="submit" class="blox-btn c-purple btn-fire-short">TEMBAK!</button>
-    </form>
-
-    <div id="shootingRange">
-      <div id="rangeHint" class="range-hint">✦ Klik Peti Target atau Tekan 1–4 / A–D ✦</div>
-      <div id="playerAvatar">
-        <!-- Blocky Roblox Avatar aiming neon blaster upward -->
-        <svg width="64" height="62" viewBox="0 0 64 62" aria-hidden="true">
-          <!-- Neon Blaster aiming up -->
-          <rect x="27" y="0" width="10" height="26" rx="3" fill="#22d3ee" stroke="#0f172a" stroke-width="3" />
-          <rect x="29" y="2" width="6" height="6" fill="#fde047" />
-          <!-- Arms -->
-          <rect x="10" y="30" width="12" height="20" rx="3" fill="#fde047" stroke="#0f172a" stroke-width="3" />
-          <rect x="42" y="26" width="12" height="20" rx="3" fill="#fde047" stroke="#0f172a" stroke-width="3" />
-          <!-- Torso -->
-          <rect x="18" y="28" width="28" height="26" rx="4" fill="#0ea5e9" stroke="#0f172a" stroke-width="3.5" />
-          <!-- Head seen from slightly behind/above with red cap -->
-          <rect x="20" y="14" width="24" height="18" rx="5" fill="#fde047" stroke="#0f172a" stroke-width="3" />
-          <rect x="18" y="12" width="28" height="11" rx="4" fill="#ef4444" stroke="#0f172a" stroke-width="3" />
-          <!-- Legs -->
-          <rect x="20" y="52" width="10" height="8" rx="2" fill="#1e293b" stroke="#0f172a" stroke-width="2.5" />
-          <rect x="34" y="52" width="10" height="8" rx="2" fill="#1e293b" stroke="#0f172a" stroke-width="2.5" />
-        </svg>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= SLIDE 4: RESULT SCREEN ================= -->
-  <section id="screen-result" class="screen center-screen">
-    <div class="panel panel-result">
-      <div id="resultStars" class="result-stars">⭐⭐⭐</div>
-      <h2 id="resultTitle" class="result-title">GG, Yusuf!</h2>
-      <p id="resultMessage" class="result-msg">Mantap sekali!</p>
-
-      <div id="soloResultBox" class="stats-grid">
-        <div class="stat-box">
-          <div class="stat-label">SKOR</div>
-          <div id="finalScore" class="stat-val" style="color:#d97706;">0</div>
+    <!-- 2. SECTION 1: KATALOG MATERI JAM (EKSKLUSIF ALA KATALOG HOTEL) -->
+    <section id="katalog" class="scroll-mt-20">
+      <div class="blox-panel p-5 sm:p-6">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+          <div>
+            <span class="blox-badge bg-amber-300 text-slate-900 mb-2">🏨 KATALOG EKSKLUSIF</span>
+            <h2 class="arcade-title text-2xl sm:text-3xl text-sky-500">Katalog Materi Jam</h2>
+            <p class="text-xs sm:text-sm font-bold text-slate-600 mt-1">Pelajari contoh visual &amp; klik <strong>🔊 Dengar</strong> untuk melatih pengucapan Bahasa Inggris.</p>
+          </div>
+          <!-- Filter Bar -->
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist">
+            <button type="button" class="filter-btn blox-btn btn-blue px-3.5 py-2 text-xs shrink-0" data-filter="all">Semua</button>
+            <button type="button" class="filter-btn blox-btn btn-white px-3.5 py-2 text-xs shrink-0" data-filter="oclock-half">O'Clock &amp; Half</button>
+            <button type="button" class="filter-btn blox-btn btn-white px-3.5 py-2 text-xs shrink-0" data-filter="past">PAST (Lebih)</button>
+            <button type="button" class="filter-btn blox-btn btn-white px-3.5 py-2 text-xs shrink-0" data-filter="to">TO (Kurang)</button>
+          </div>
         </div>
-        <div class="stat-box">
-          <div class="stat-label">BENAR</div>
-          <div id="finalCorrect" class="stat-val" style="color:#16a34a;">0</div>
+
+        <div id="catalogGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- 3. SECTION 2: RUMUS CEPAT (ACCORDION) -->
+    <section id="rumus" class="scroll-mt-20">
+      <div class="blox-panel p-5 sm:p-6 max-w-3xl mx-auto">
+        <div class="text-center mb-5">
+          <span class="blox-badge bg-purple-500 text-white mb-2">📖 CHEAT SHEET</span>
+          <h2 class="arcade-title text-2xl sm:text-3xl text-slate-900">Rumus Cepat Past &amp; To</h2>
+          <p class="text-xs sm:text-sm font-bold text-slate-600 mt-1">Klik tiap kartu di bawah untuk membuka penjelasannya.</p>
         </div>
-        <div class="stat-box">
-          <div class="stat-label">SALAH</div>
-          <div id="finalWrong" class="stat-val" style="color:#dc2626;">0</div>
+
+        <div id="rumusAccordion" class="flex flex-col gap-3">
+          <div class="acc-item open">
+            <button type="button" class="acc-trigger w-full flex items-center justify-between gap-2 p-4 text-left font-black text-sm sm:text-base text-slate-900">
+              <span class="flex items-center gap-2"><span class="blox-badge bg-sky-400 text-white text-[10px]">1</span> O'Clock &amp; Half Past</span>
+              <span class="acc-icon text-slate-600">▼</span>
+            </button>
+            <div class="acc-content"><div class="acc-inner">
+              <div class="px-4 pb-4 pt-2 border-t-2 border-slate-200 text-xs sm:text-sm font-bold text-slate-700 leading-relaxed">
+                • Menit <strong>00</strong> (jarum panjang di angka 12) gunakan <strong>o'clock</strong>. Contoh: <code class="bg-sky-100 px-1.5 py-0.5 rounded border border-slate-900">05:00</code> = <em>five o'clock</em>.<br/>
+                • Menit <strong>30</strong> (jarum panjang di angka 6) gunakan <strong>half past</strong>. Contoh: <code class="bg-purple-100 px-1.5 py-0.5 rounded border border-slate-900">05:30</code> = <em>half past five</em>.
+              </div>
+            </div></div>
+          </div>
+
+          <div class="acc-item">
+            <button type="button" class="acc-trigger w-full flex items-center justify-between gap-2 p-4 text-left font-black text-sm sm:text-base text-slate-900">
+              <span class="flex items-center gap-2"><span class="blox-badge bg-green-500 text-white text-[10px]">2</span> PAST (Menit 01–29)</span>
+              <span class="acc-icon text-slate-600">▼</span>
+            </button>
+            <div class="acc-content"><div class="acc-inner">
+              <div class="px-4 pb-4 pt-2 border-t-2 border-slate-200 text-xs sm:text-sm font-bold text-slate-700 leading-relaxed">
+                Saat jarum panjang di sisi kanan (menit 01–29), gunakan <strong>past</strong> (lebih).<br/>
+                Rumus: <code class="bg-green-100 px-1.5 py-0.5 rounded border border-slate-900">[menit] + past + [jam sekarang]</code>.<br/>
+                Contoh: <strong>05:10</strong> = <em>ten past five</em> • <strong>05:18</strong> = <em>eighteen past five</em>.
+              </div>
+            </div></div>
+          </div>
+
+          <div class="acc-item">
+            <button type="button" class="acc-trigger w-full flex items-center justify-between gap-2 p-4 text-left font-black text-sm sm:text-base text-slate-900">
+              <span class="flex items-center gap-2"><span class="blox-badge bg-amber-400 text-slate-900 text-[10px]">3</span> TO (Menit 31–59) — Rumus Emas!</span>
+              <span class="acc-icon text-slate-600">▼</span>
+            </button>
+            <div class="acc-content"><div class="acc-inner">
+              <div class="px-4 pb-4 pt-2 border-t-2 border-slate-200 text-xs sm:text-sm font-bold text-slate-700 leading-relaxed">
+                Saat jarum panjang di sisi kiri (menit 31–59), gunakan <strong>to</strong> (kurang menuju jam berikutnya).<br/>
+                Rumus Emas: <code class="bg-amber-100 px-1.5 py-0.5 rounded border border-slate-900">(60 − menit) + to + (jam + 1)</code>.<br/>
+                Contoh: <strong>05:50</strong> → 60−50 = 10, jam 5+1 = 6 → <strong>ten to six</strong>.<br/>
+                Contoh Lv.2: <strong>06:42</strong> → 60−42 = 18, jam 6+1 = 7 → <strong>eighteen to seven</strong>.
+              </div>
+            </div></div>
+          </div>
+
+          <div class="acc-item">
+            <button type="button" class="acc-trigger w-full flex items-center justify-between gap-2 p-4 text-left font-black text-sm sm:text-base text-slate-900">
+              <span class="flex items-center gap-2"><span class="blox-badge bg-rose-500 text-white text-[10px]">4</span> A Quarter Past &amp; A Quarter To</span>
+              <span class="acc-icon text-slate-600">▼</span>
+            </button>
+            <div class="acc-content"><div class="acc-inner">
+              <div class="px-4 pb-4 pt-2 border-t-2 border-slate-200 text-xs sm:text-sm font-bold text-slate-700 leading-relaxed">
+                Angka 15 menit disebut <strong>a quarter</strong> (seperempat):<br/>
+                • Menit <strong>15</strong> (jarum di 3): <code class="bg-green-100 px-1.5 py-0.5 rounded border border-slate-900">05:15</code> = <strong>a quarter past five</strong>.<br/>
+                • Menit <strong>45</strong> (jarum di 9): <code class="bg-amber-100 px-1.5 py-0.5 rounded border border-slate-900">05:45</code> = <strong>a quarter to six</strong>.
+              </div>
+            </div></div>
+          </div>
         </div>
       </div>
+    </section>
 
-      <div id="classResultBox" class="hidden" style="margin-bottom:12px;">
-        <div class="pill pill-red" style="margin-bottom:8px;">🏆 Peringkat Akhir Kelas LIVE (1–8)</div>
-        <div id="finalStandingsList" class="standings-list"></div>
+    <!-- 4. SECTION 3: PILIH LEVEL & MULAI KUIS -->
+    <section id="main-game" class="scroll-mt-20">
+      <div class="blox-panel p-6 sm:p-8 max-w-2xl mx-auto text-center">
+        <span class="blox-badge bg-green-500 text-white mb-2">🎮 ARENA TEMBAK</span>
+        <h2 class="arcade-title text-2xl sm:text-4xl text-slate-900 mb-1">Siap Tembak, Yusuf?</h2>
+        <p class="text-xs sm:text-sm font-bold text-slate-600 mb-6">Pilih level dulu, lalu pilih mode Solo, Kelas LIVE, atau Isian Singkat!</p>
+
+        <div class="flex flex-col gap-3.5 text-left">
+          <button id="btnPickLevel1" type="button" class="blox-btn btn-green w-full flex-col items-start p-5 relative">
+            <span class="blox-badge bg-slate-900 text-white text-[10px] mb-1.5">144 SOAL</span>
+            <span class="text-xl sm:text-2xl font-black">Level 1: Kelipatan 5</span>
+            <span class="text-xs font-bold text-green-50 mt-0.5">Semua 144 kombinasi jam 1–12 &amp; menit 00–55</span>
+            <span class="w-6 h-6 rounded-md bg-lime-300 border-2 border-slate-900 absolute top-5 right-5"></span>
+          </button>
+
+          <button id="btnPickLevel2" type="button" class="blox-btn btn-amber w-full flex-col items-start p-5 relative">
+            <span class="blox-badge bg-slate-900 text-white text-[10px] mb-1.5">576 SOAL</span>
+            <span class="text-xl sm:text-2xl font-black">Level 2: Spesifik</span>
+            <span class="text-xs font-bold text-amber-50 mt-0.5">Semua 576 kombinasi menit non-kelipatan 5</span>
+            <span class="w-6 h-6 rounded-md bg-yellow-200 border-2 border-slate-900 absolute top-5 right-5"></span>
+          </button>
+
+          <button id="btnOpenHistory" type="button" class="blox-btn btn-blue w-full py-3.5 text-base mt-1">
+            📊 Riwayat Pantau Bunda
+          </button>
+        </div>
       </div>
+    </section>
 
-      <div id="perfectBadge" class="perfect-badge hidden">
-        🌟 Sempurna! Tidak ada soal yang salah.
+    <footer class="text-center text-xs font-extrabold text-slate-800/80 pt-2">
+      &copy; 2026 Yusuf's Blox Time Shooter! • 720 Soal Lengkap • Semangat Belajar Yusuf!
+    </footer>
+  </main>
+
+  <!-- ==================== OVERLAY 1: PILIH MODE ==================== -->
+  <div id="modeOverlay" class="overlay hidden flex items-center justify-center p-4">
+    <div class="blox-panel w-full max-w-md p-6">
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <button id="btnModeClose" type="button" class="blox-btn btn-white px-3 py-1.5 text-xs">← Kembali</button>
+        <span id="modeLevelBadge" class="blox-badge bg-green-500 text-white">LV.1 • 144 SOAL</span>
       </div>
+      <h3 class="arcade-title text-2xl text-center text-sky-500 mb-1">Pilih Mode Main!</h3>
+      <p class="text-xs font-bold text-slate-600 text-center mb-5">10 soal acak siap ditembak!</p>
 
-      <div id="syncStatus" style="font-size:11px; color:#475569; margin-bottom:8px; font-weight:800;"></div>
-
-      <div class="result-actions">
-        <button id="btnLaporWA" type="button" class="blox-btn c-green btn-action">
-          📲 Lapor Bunda via WA
+      <div class="flex flex-col gap-3">
+        <button id="btnStartSolo" type="button" class="blox-btn btn-blue w-full flex-col items-start text-left p-4">
+          <span class="blox-badge bg-slate-900 text-white text-[10px] mb-1">PILIHAN GANDA</span>
+          <span class="text-lg font-black">🎮 Mode Solo</span>
+          <span class="text-xs font-bold text-sky-50">10 soal acak, 3 nyawa, bonus combo streak!</span>
         </button>
-        <button id="btnCopyReport" type="button" class="blox-btn c-slate btn-mini" style="width:100%; padding:10px;">
-          📋 Salin Laporan
+
+        <button id="btnStartClass" type="button" class="blox-btn btn-rose w-full flex-col items-start text-left p-4">
+          <span class="blox-badge bg-slate-900 text-white text-[10px] mb-1">RANK 1–8</span>
+          <span class="text-lg font-black">🏆 Kelas LIVE</span>
+          <span class="text-xs font-bold text-rose-50">Lawan Khalil, Naufal, Ummu, Maryam, Aisyah, Habibi &amp; Arfan!</span>
         </button>
-        <button id="btnRetryWrong" type="button" class="blox-btn c-red btn-action hidden">
-          🔁 MAIN ULANG SOAL YANG SALAH (0 soal)
+
+        <button id="btnStartShort" type="button" class="blox-btn btn-purple w-full flex-col items-start text-left p-4">
+          <span class="blox-badge bg-slate-900 text-white text-[10px] mb-1">KETIK BAHASA INGGRIS</span>
+          <span class="text-lg font-black">⌨️ Isian Singkat</span>
+          <span class="text-xs font-bold text-purple-50">Ketik jawaban Bahasa Inggrisnya lalu tekan Enter!</span>
         </button>
-        <div class="btn-row">
-          <button id="btnPlayAgain" type="button" class="blox-btn c-blue btn-action">🔄 Main Lagi</button>
-          <button id="btnResultMenu" type="button" class="blox-btn c-slate btn-action" style="color:#0f172a; text-shadow:none;">🏠 Ke Menu</button>
-        </div>
       </div>
-
-      <div id="wrongReviewSection" class="review-section hidden">
-        <div class="review-header">
-          <span>📝 Review Soal yang Salah</span>
-          <span id="wrongReviewCount" class="pill pill-red">0 soal</span>
-        </div>
-        <div id="wrongReviewList" class="review-list"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= SLIDE 5: RIWAYAT PANTAU BUNDA ================= -->
-  <section id="screen-history" class="screen center-screen">
-    <div class="panel panel-result">
-      <div class="row-between" style="margin-bottom:8px;">
-        <button id="btnHistoryBack" type="button" class="blox-btn c-slate btn-mini">← Kembali</button>
-        <button id="btnHistoryRefresh" type="button" class="blox-btn c-blue btn-mini" style="color:#fff;">🔄 Segarkan</button>
-      </div>
-      <h2 class="title" style="font-size:26px; margin-top:2px;">📊 Riwayat <span class="gold">Pantau Bunda</span></h2>
-      <p id="historySubtitle" class="subtitle" style="margin-bottom:6px;">Ketuk kartu riwayat untuk melihat detail soal yang salah</p>
-      <div id="historyList" class="history-list">
-        <div style="text-align:center; color:#475569; padding:20px; font-weight:800;">Memuat riwayat...</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= IN-PAGE PIN MODAL ================= -->
-  <div id="pinModal" class="modal-overlay hidden">
-    <div class="modal-box">
-      <div class="pill pill-blue" style="margin-bottom:8px;">🔒 Akses Khusus Bunda</div>
-      <h3 style="margin:0; font-family:'Fredoka',sans-serif; font-size:22px; font-weight:700;">Masukkan PIN</h3>
-      <p style="margin:6px 0 0; font-size:12px; color:#475569; font-weight:800;">Default PIN: <strong>1234</strong></p>
-      <form id="pinForm" autocomplete="off">
-        <input id="pinInput" type="password" inputmode="numeric" maxlength="8" class="pin-input" placeholder="••••" />
-        <div id="pinError" class="pin-error"></div>
-        <div class="btn-row">
-          <button id="btnPinCancel" type="button" class="blox-btn c-slate btn-action" style="color:#0f172a; text-shadow:none; padding:10px;">Batal</button>
-          <button type="submit" class="blox-btn c-blue btn-action" style="padding:10px;">Buka</button>
-        </div>
-      </form>
     </div>
   </div>
 
-  <!-- ================= HISTORY DETAIL MODAL ================= -->
-  <div id="historyDetailModal" class="modal-overlay hidden">
-    <div class="modal-box detail-modal-box">
-      <div class="row-between" style="margin-bottom:6px;">
-        <span class="pill pill-blue">📋 Detail Hasil Pengerjaan</span>
+  <!-- ==================== OVERLAY 2: FULLSCREEN ARENA GAME (ROBLOX BASEPLATE) ==================== -->
+  <div id="gameOverlay" class="overlay hidden">
+    <div class="sky-layer" aria-hidden="true">
+      <div class="blox-cloud c1"></div>
+      <div class="blox-cloud c2"></div>
+    </div>
+
+    <div id="gameWrap" class="relative z-10 max-w-2xl mx-auto min-h-screen flex flex-col px-3 py-3">
+      <!-- Top White HUD Card -->
+      <div class="blox-card p-3 mb-2">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button id="btnGameMenu" type="button" class="blox-btn btn-white px-3 py-1.5 text-xs">🏠 Menu</button>
+            <span id="hudLevelBadge" class="blox-badge bg-green-500 text-white text-[11px]">LV.1 • SOLO</span>
+            <span class="blox-badge bg-sky-500 text-white text-[11px]"><span id="hudQNum">1</span> / <span id="hudQTotal">10</span></span>
+            <span id="hudCombo" class="blox-badge bg-amber-400 text-slate-900 text-[11px] hidden">🔥 x<span id="hudComboVal">2</span></span>
+            <span id="hudRank" class="blox-badge bg-rose-500 text-white text-[11px] hidden">#<span id="hudRankVal">1</span></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="font-black text-base text-slate-900">⭐ <span id="hudScore">0</span></span>
+            <span id="hudLives" class="text-base tracking-tight">❤️❤️❤️</span>
+            <button id="btnMute" type="button" class="blox-btn btn-white px-2.5 py-1.5 text-sm">🔊</button>
+          </div>
+        </div>
+        <!-- Rainbow Thin Progress Bar -->
+        <div class="mt-2.5 w-full h-2.5 bg-slate-200 rounded-full border-2 border-slate-900 overflow-hidden">
+          <div id="hudProgress" class="h-full bg-gradient-to-r from-sky-400 via-emerald-400 to-amber-400 transition-all duration-200" style="width:10%"></div>
+        </div>
       </div>
-      <div id="historyDetailSummary" class="detail-summary"></div>
-      <div id="historyDetailBody"></div>
-      <button id="btnDetailClose" type="button" class="blox-btn c-blue btn-action" style="margin-top:12px; padding:10px;">Tutup</button>
+
+      <!-- Live Class Strip -->
+      <div id="liveStrip" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1.5 hidden"></div>
+
+      <!-- Center: Big Analog Clock with Thick Orange-Yellow Frame -->
+      <div class="flex flex-col items-center justify-center my-2 sm:my-3">
+        <div class="game-clock-frame">
+          <svg id="gameClockSvg" viewBox="0 0 220 220" class="w-44 h-44 sm:w-52 sm:h-52 block" aria-label="Jam Analog"></svg>
+        </div>
+        <div id="answerReveal" class="min-h-[26px] mt-2 text-sm font-black text-center"></div>
+      </div>
+
+      <!-- 4 Colored Target Crates (A=Blue, B=Green, C=Orange, D=Purple) -->
+      <div id="targetsGrid" class="grid grid-cols-4 gap-2 sm:gap-2.5 mb-2.5 relative z-20"></div>
+
+      <!-- Short Answer Input Form -->
+      <form id="shortAnswerForm" class="hidden flex flex-col sm:flex-row gap-2 mb-2.5 relative z-20" autocomplete="off">
+        <input id="shortInput" type="text" placeholder="Ketik Bahasa Inggrisnya (contoh: half past six)" autocapitalize="none" autocorrect="off" spellcheck="false"
+          class="flex-1 px-4 py-3 rounded-2xl bg-white border-4 border-slate-900 font-extrabold text-sm text-slate-900 outline-none shadow-[0_4px_0_#0f172a]" />
+        <button id="btnSubmitShort" type="submit" class="blox-btn btn-purple px-6 py-3 text-sm">TEMBAK!</button>
+      </form>
+
+      <!-- Bottom: Roblox Baseplate Green Shooting Range -->
+      <div id="shootingRange" class="roblox-baseplate relative flex-1 min-h-[210px] w-full overflow-hidden flex flex-col justify-between p-2.5">
+        <!-- Top Dark Pill Banner -->
+        <div class="flex justify-center">
+          <div id="rangeHint" class="px-3.5 py-1 rounded-full bg-slate-900/75 text-white text-[10px] sm:text-[11px] font-black tracking-wider uppercase text-center">
+            ✦ KLIK PETI TARGET ATAU TEKAN 1–4 / A–D ✦
+          </div>
+        </div>
+
+        <!-- Blox Shooter Character -->
+        <div id="playerBlox" class="absolute bottom-2 left-1/2 -translate-x-1/2 transition-all duration-100 pointer-events-none">
+          <svg width="70" height="72" viewBox="0 0 80 82" aria-label="Blox Shooter">
+            <!-- Gun Barrel pointing up -->
+            <rect x="33" y="2" width="14" height="18" rx="3" fill="#fde047" stroke="#0f172a" stroke-width="3.5" />
+            <!-- Red Hat -->
+            <rect x="20" y="16" width="40" height="14" rx="4" fill="#ef4444" stroke="#0f172a" stroke-width="4" />
+            <!-- Yellow Arms -->
+            <rect x="8" y="34" width="13" height="26" rx="4" fill="#facc15" stroke="#0f172a" stroke-width="4" />
+            <rect x="59" y="34" width="13" height="26" rx="4" fill="#facc15" stroke="#0f172a" stroke-width="4" />
+            <!-- Blue Shirt Torso -->
+            <rect x="20" y="30" width="40" height="32" rx="4" fill="#0ea5e9" stroke="#0f172a" stroke-width="4" />
+            <!-- Green/Navy Legs -->
+            <rect x="22" y="62" width="16" height="16" rx="3" fill="#1e3a8a" stroke="#0f172a" stroke-width="4" />
+            <rect x="42" y="62" width="16" height="16" rx="3" fill="#1e3a8a" stroke="#0f172a" stroke-width="4" />
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== OVERLAY 3: HASIL AKHIR ==================== -->
+  <div id="resultOverlay" class="overlay hidden flex items-center justify-center p-4">
+    <div class="blox-panel w-full max-w-lg p-6 text-center max-h-[92vh] overflow-y-auto">
+      <div id="resStars" class="text-4xl mb-1">⭐⭐⭐</div>
+      <h2 id="resTitle" class="arcade-title text-2xl sm:text-3xl text-slate-900 mb-1">Hebat, Yusuf!</h2>
+      <p id="resMsg" class="text-xs sm:text-sm font-bold text-slate-600 mb-4"></p>
+
+      <!-- Solo Stats -->
+      <div id="resSoloStats" class="grid grid-cols-3 gap-2.5 mb-4">
+        <div class="blox-card p-3 bg-amber-50">
+          <div class="text-[10px] font-black text-slate-500">SKOR</div>
+          <div id="resScore" class="text-2xl font-black text-amber-500">0</div>
+        </div>
+        <div class="blox-card p-3 bg-green-50">
+          <div class="text-[10px] font-black text-slate-500">BENAR</div>
+          <div id="resCorrect" class="text-2xl font-black text-green-600">0</div>
+        </div>
+        <div class="blox-card p-3 bg-rose-50">
+          <div class="text-[10px] font-black text-slate-500">SALAH</div>
+          <div id="resWrong" class="text-2xl font-black text-rose-600">0</div>
+        </div>
+      </div>
+
+      <!-- Class Standings -->
+      <div id="resClassBox" class="hidden mb-4 text-left">
+        <div class="blox-badge bg-rose-500 text-white mb-2">🏆 Peringkat Akhir Kelas LIVE (1–8)</div>
+        <div id="resStandings" class="flex flex-col gap-1.5 max-h-48 overflow-y-auto"></div>
+      </div>
+
+      <div id="resPerfect" class="hidden mb-4 p-3 rounded-2xl bg-green-100 border-3 border-slate-900 text-green-800 text-xs font-black" style="border-width:3px;">
+        🌟 Sempurna! Tidak ada soal yang salah.
+      </div>
+
+      <div class="flex flex-col gap-2.5">
+        <button id="btnResWA" type="button" class="blox-btn btn-wa w-full py-3 text-sm">📲 Lapor ke WA Bunda (085641209536)</button>
+        <button id="btnResRetryWrong" type="button" class="blox-btn btn-rose w-full py-2.5 text-sm hidden">🔁 Main Ulang Soal yang Salah</button>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="btnResPlayAgain" type="button" class="blox-btn btn-blue py-2.5 text-xs">🔄 Main Lagi</button>
+          <button id="btnResHome" type="button" class="blox-btn btn-white py-2.5 text-xs">🏠 Ke Menu</button>
+        </div>
+      </div>
+
+      <!-- Wrong Review List -->
+      <div id="resReviewWrap" class="hidden mt-5 pt-4 border-t-4 border-dashed border-slate-200 text-left">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-sm font-black text-rose-600">📝 Soal yang Salah</span>
+          <span id="resReviewCount" class="blox-badge bg-rose-500 text-white text-[10px]">0 SOAL</span>
+        </div>
+        <div id="resReviewList" class="flex flex-col gap-2 max-h-56 overflow-y-auto"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== OVERLAY 4: RIWAYAT PANTAU BUNDA ==================== -->
+  <div id="historyOverlay" class="overlay hidden p-4">
+    <div class="blox-panel w-full max-w-lg mx-auto p-5 sm:p-6 my-4">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <button id="btnHistBack" type="button" class="blox-btn btn-white px-3.5 py-2 text-xs">← Kembali</button>
+        <button id="btnHistRefresh" type="button" class="blox-btn btn-blue px-3.5 py-2 text-xs">🔄 Segarkan</button>
+      </div>
+      <div class="text-center mb-4">
+        <h2 class="arcade-title text-2xl sm:text-3xl text-slate-900">📊 Riwayat Pantau Bunda</h2>
+        <p id="histSubtitle" class="text-xs font-extrabold text-slate-600 mt-1">
+          Terhubung ke Google Sheets Bunda • Ketuk kartu untuk detail
+        </p>
+      </div>
+      <div id="histList" class="flex flex-col gap-3 max-h-[65vh] overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DETAIL HASIL PENGERJAAN ==================== -->
+  <div id="detailModal" class="modal-bg hidden" role="dialog" aria-modal="true">
+    <div class="blox-panel w-full max-w-md max-h-[88vh] overflow-y-auto p-5">
+      <div class="mb-3">
+        <span class="blox-badge bg-sky-500 text-white text-[11px]">📋 DETAIL HASIL PENGERJAAN</span>
+      </div>
+      <div class="blox-card p-3 bg-sky-50 mb-4 flex items-center justify-between gap-2">
+        <div class="text-left">
+          <div id="modalDate" class="text-[11px] font-extrabold text-sky-700">🕒 -</div>
+          <div id="modalTitle" class="text-sm font-black text-slate-900 mt-0.5">Yusuf • -</div>
+        </div>
+        <div class="text-right shrink-0">
+          <div class="text-xs font-black">
+            <span class="text-green-600">✅ <span id="modalCorrect">0</span></span>
+            <span class="text-rose-600 ml-1.5">❌ <span id="modalWrong">0</span></span>
+          </div>
+          <div class="text-xs font-black text-amber-500 mt-0.5">⭐ <span id="modalScore">0</span></div>
+        </div>
+      </div>
+
+      <div id="modalWrongSection">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-sm font-black text-rose-700">📝 Soal yang Salah</span>
+          <span id="modalWrongBadge" class="blox-badge bg-rose-600 text-white text-[10px]">0 SOAL</span>
+        </div>
+        <div id="modalWrongList" class="flex flex-col gap-2.5 mb-4"></div>
+      </div>
+
+      <div id="modalPerfectNote" class="hidden mb-4 p-3 rounded-2xl bg-green-100 border-3 border-slate-900 text-green-800 text-xs font-black text-center" style="border-width:3px;">
+        🌟 Hebat! Semua jawaban Yusuf benar di sesi ini!
+      </div>
+
+      <div id="modalMissingWrongsNote" class="hidden mb-4 p-3 rounded-2xl bg-rose-50 border-3 border-slate-900 text-rose-800 text-xs font-black text-center" style="border-width:3px;">
+        ⚠️ Ada <span id="modalMissingCount">0</span> soal yang salah di sesi ini.<br/>
+        <span class="text-[11px] font-bold text-slate-600">(Detail soal belum terbaca)</span>
+      </div>
+
+      <div class="flex flex-col gap-2.5">
+        <button id="btnModalWA" type="button" class="blox-btn btn-wa w-full py-2.5 text-sm">📲 Lapor ke WA Bunda</button>
+        <button id="btnModalClose" type="button" class="blox-btn btn-blue w-full py-2.5 text-sm">Tutup</button>
+      </div>
     </div>
   </div>
 
@@ -1054,29 +679,67 @@
     (function () {
       'use strict';
 
-      // =====================================================================
-      // 0. CONFIGURATION
-      // =====================================================================
-      var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzHrUscXC8j-7lBQZ2A7JY4VPK7wuBO6wPPHy_hSrIhVf2iAkZR35Gt90U9dchsrkZk0w/exec';
-      var NOMOR_WA_BUNDA = '6285641209536';
-      var PIN_BUNDA = '1234';
-      var LOCAL_HISTORY_KEY = 'yusuf_blox_time_shooter_history_v1';
+      // ================= KONFIGURASI GOOGLE SHEET & WA BUNDA =================
+      const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbzHrUscXC8j-7lBQZ2A7JY4VPK7wuBO6wPPHy_hSrIhVf2iAkZR35Gt90U9dchsrkZk0w/exec';
+      const BUNDA_WA = '6285641209536';
+      const STORAGE_KEY = 'yusuf_blox_time_shooter_hist_v3';
 
-      var SAMPLE_HISTORY_RECORD = {
-        waktu: '26 Des 2026, 14:15 WIB',
-        nama: 'Yusuf',
-        level: 'Lv.1 Kelipatan 5',
-        mode: 'Solo (Contoh)',
-        benar: 9,
-        salah: 1,
-        skor: 940,
-        wrongDetails: [
-          { h: 5, m: 50, userAnswer: 'ten past five', correctAnswer: 'ten to six' }
-        ]
-      };
+      // 4 Data Awal Persis Seperti Screenshot
+      const DEFAULT_HISTORY = [
+        {
+          id: 'd1', date: '26 Des 2026, 18.32 WIB',
+          levelLabel: 'Lv.1 Kelipatan 5', modeLabel: 'Solo',
+          correct: 10, wrong: 0, total: 10, score: 2080, wrongs: []
+        },
+        {
+          id: 'd2', date: '26 Des 2026, 16.17 WIB',
+          levelLabel: 'Lv.1 Kelipatan 5', modeLabel: 'Solo',
+          correct: 2, wrong: 3, total: 5, score: 240,
+          wrongs: [
+            { h: 6, m: 45, digital: '06:45', user: 'half past six', correct: 'a quarter to seven' },
+            { h: 6, m: 15, digital: '06:15', user: 'a quarter to six', correct: 'a quarter past six' },
+            { h: 6, m: 5, digital: '06:05', user: 'five to seven', correct: 'five past six' }
+          ]
+        },
+        {
+          id: 'd3', date: '26 Des 2026, 16.17 WIB',
+          levelLabel: 'Lv.1 Kelipatan 5', modeLabel: 'Review Salah',
+          correct: 1, wrong: 2, total: 3, score: 100,
+          wrongs: [
+            { h: 6, m: 45, digital: '06:45', user: 'half past six', correct: 'a quarter to seven' },
+            { h: 6, m: 5, digital: '06:05', user: 'five to seven', correct: 'five past six' }
+          ]
+        },
+        {
+          id: 'd4', date: '26 Des 2026, 16.16 WIB',
+          levelLabel: 'Lv.1 Kelipatan 5', modeLabel: 'Solo',
+          correct: 0, wrong: 3, total: 3, score: 0,
+          wrongs: [
+            { h: 3, m: 45, digital: '03:45', user: 'a quarter past three', correct: 'a quarter to four' },
+            { h: 8, m: 30, digital: '08:30', user: 'half past nine', correct: 'half past eight' },
+            { h: 5, m: 10, digital: '05:10', user: 'ten to five', correct: 'ten past five' }
+          ]
+        }
+      ];
 
-      var CLASSMATES = [
-        { name: 'Khalil', icon: '🧱' },
+      // ================= DATA KATALOG EKSKLUSIF (12 CONTOH) =================
+      const CATALOG = [
+        { h: 8,  m: 0,  digital: '08:00', cat: 'oclock-half', badge: "O'CLOCK",    color: 'bg-sky-400 text-white',     en: "eight o'clock",      id: '8:00 = jam 8 tepat (jarum panjang di 12).' },
+        { h: 5,  m: 0,  digital: '05:00', cat: 'oclock-half', badge: "O'CLOCK",    color: 'bg-sky-400 text-white',     en: "five o'clock",       id: '5:00 = jam 5 tepat (jarum panjang di 12).' },
+        { h: 5,  m: 30, digital: '05:30', cat: 'oclock-half', badge: 'HALF PAST',  color: 'bg-purple-500 text-white',  en: 'half past five',     id: '5:30 = jam 5 lebih 30 menit (setengah enam).' },
+        { h: 9,  m: 30, digital: '09:30', cat: 'oclock-half', badge: 'HALF PAST',  color: 'bg-purple-500 text-white',  en: 'half past nine',     id: '9:30 = jam 9 lebih 30 menit (setengah sepuluh).' },
+        { h: 5,  m: 15, digital: '05:15', cat: 'past',        badge: 'PAST',       color: 'bg-green-500 text-white',   en: 'a quarter past five',id: '5:15 = jam 5 lebih 15 menit (seperempat lewat).' },
+        { h: 5,  m: 10, digital: '05:10', cat: 'past',        badge: 'PAST',       color: 'bg-green-500 text-white',   en: 'ten past five',      id: '5:10 = jam 5 lebih 10 menit.' },
+        { h: 7,  m: 20, digital: '07:20', cat: 'past',        badge: 'PAST',       color: 'bg-green-500 text-white',   en: 'twenty past seven',  id: '7:20 = jam 7 lebih 20 menit.' },
+        { h: 5,  m: 18, digital: '05:18', cat: 'past',        badge: 'LV.2 PAST',  color: 'bg-emerald-600 text-white', en: 'eighteen past five', id: '5:18 = jam 5 lebih 18 menit (menit spesifik).' },
+        { h: 5,  m: 45, digital: '05:45', cat: 'to',          badge: 'TO',         color: 'bg-amber-400 text-slate-900',en: 'a quarter to six',  id: '5:45 = jam 6 kurang 15 menit.' },
+        { h: 5,  m: 50, digital: '05:50', cat: 'to',          badge: 'TO',         color: 'bg-amber-400 text-slate-900',en: 'ten to six',        id: '5:50 = jam 6 kurang 10 menit.' },
+        { h: 10, m: 40, digital: '10:40', cat: 'to',          badge: 'TO',         color: 'bg-amber-400 text-slate-900',en: 'twenty to eleven',  id: '10:40 = jam 11 kurang 20 menit.' },
+        { h: 6,  m: 42, digital: '06:42', cat: 'to',          badge: 'LV.2 TO',    color: 'bg-orange-500 text-white',  en: 'eighteen to seven',  id: '6:42 = jam 7 kurang 18 menit (menit spesifik).' }
+      ];
+
+      const CLASSMATES = [
+        { name: 'Khalil', icon: '🧑‍🚀' },
         { name: 'Naufal', icon: '🤖' },
         { name: 'Ummu', icon: '🌟' },
         { name: 'Maryam', icon: '🦄' },
@@ -1085,1040 +748,618 @@
         { name: 'Arfan', icon: '🚀' }
       ];
 
-      // =====================================================================
-      // 1. STATE VARIABLES
-      // =====================================================================
-      var gameLevel = 1;
-      var gameMode = 'solo';
-      var isReviewMode = false;
-      var sessionQuestions = [];
-      var wrongQuestions = [];
-      var currentIndex = 0;
-      var score = 0;
-      var lives = 3;
-      var combo = 0;
-      var correctCount = 0;
-      var wrongCount = 0;
-      var isAnswering = false;
-      var nextTimer = null;
-      var classParticipants = [];
-      var lastReport = null;
-      var currentHistoryItems = [];
-
-      var clouds = [];
-      var bolts = [];
-      var cubes = [];
-      var el = {};
-
-      var audioCtx = null;
-      var isMuted = false;
-
-      // =====================================================================
-      // 2. WEB AUDIO API (Blaster, Coin Chime, Oof Buzz, Victory Fanfare)
-      // =====================================================================
+      // ================= AUDIO & SPEECH =================
+      let audioCtx = null, isMuted = false;
       function ensureAudio() {
         try {
           if (!audioCtx) {
-            var Ctx = window.AudioContext || window.webkitAudioContext;
+            const Ctx = window.AudioContext || window.webkitAudioContext;
             if (Ctx) audioCtx = new Ctx();
           }
           if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-        } catch (err) {}
+        } catch (e) {}
       }
-
-      function playTone(fStart, fEnd, dur, type, vol) {
+      function playTone(f1, f2, dur, type, vol) {
         if (isMuted) return;
         try {
-          ensureAudio();
-          if (!audioCtx) return;
-          var now = audioCtx.currentTime;
-          var osc = audioCtx.createOscillator();
-          var gain = audioCtx.createGain();
-          osc.type = type || 'square';
-          osc.frequency.setValueAtTime(fStart, now);
-          if (fEnd !== fStart) osc.frequency.exponentialRampToValueAtTime(Math.max(40, fEnd), now + dur);
-          gain.gain.setValueAtTime(vol || 0.08, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now);
-          osc.stop(now + dur);
-        } catch (err) {}
+          ensureAudio(); if (!audioCtx) return;
+          const now = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = type || 'triangle';
+          o.frequency.setValueAtTime(f1, now);
+          if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(40, f2), now + dur);
+          g.gain.setValueAtTime(vol || 0.06, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(now); o.stop(now + dur);
+        } catch (e) {}
+      }
+      const sfxLaser = () => playTone(900, 190, 0.13, 'sawtooth', 0.055);
+      const sfxCorrect = () => {
+        playTone(523.25, 523.25, 0.08, 'triangle', 0.08);
+        setTimeout(() => playTone(659.25, 659.25, 0.08, 'triangle', 0.08), 70);
+        setTimeout(() => playTone(783.99, 1046.5, 0.18, 'triangle', 0.09), 140);
+      };
+      const sfxWrong = () => playTone(200, 105, 0.22, 'sawtooth', 0.075);
+      const sfxWin = () => [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => setTimeout(() => playTone(n, n, 0.15, 'triangle', 0.08), i * 100));
+      function speakEn(txt) {
+        try {
+          if (!('speechSynthesis' in window)) return;
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(txt);
+          u.lang = 'en-US'; u.rate = 0.88;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
       }
 
-      function sfxBlaster() { playTone(880, 220, 0.12, 'sawtooth', 0.07); }
-      function sfxCoin() {
-        playTone(659.25, 659.25, 0.08, 'triangle', 0.1);
-        setTimeout(function () { playTone(987.77, 1318.5, 0.2, 'triangle', 0.11); }, 70);
-      }
-      function sfxOof() {
-        playTone(230, 145, 0.18, 'sawtooth', 0.1);
-        setTimeout(function () { playTone(165, 95, 0.16, 'square', 0.06); }, 110);
-      }
-      function sfxVictory() {
-        [523.25, 659.25, 783.99, 1046.5].forEach(function (n, idx) {
-          setTimeout(function () { playTone(n, n, 0.2, 'triangle', 0.1); }, idx * 110);
-        });
-      }
-
-      // =====================================================================
-      // 3. QUESTION GENERATOR (144 LV.1 + 576 LV.2 = 720 UNIQUE)
-      // =====================================================================
-      var NUMBER_WORDS = [
-        'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine',
-        'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen',
-        'twenty', 'twenty-one', 'twenty-two', 'twenty-three', 'twenty-four', 'twenty-five', 'twenty-six', 'twenty-seven', 'twenty-eight', 'twenty-nine'
+      // ================= 720 SOAL AUTO-GENERATOR =================
+      const WORDS = [
+        '', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+        'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty',
+        'twenty-one', 'twenty-two', 'twenty-three', 'twenty-four', 'twenty-five', 'twenty-six', 'twenty-seven', 'twenty-eight', 'twenty-nine'
       ];
-
-      function hourToWord(h) {
-        return NUMBER_WORDS[((h - 1) % 12 + 12) % 12 + 1];
+      const nextH = h => h === 12 ? 1 : h + 1;
+      function timeToEn(h, m) {
+        if (m === 0) return WORDS[h] + " o'clock";
+        if (m === 15) return 'a quarter past ' + WORDS[h];
+        if (m === 30) return 'half past ' + WORDS[h];
+        if (m === 45) return 'a quarter to ' + WORDS[nextH(h)];
+        if (m < 30) return WORDS[m] + ' past ' + WORDS[h];
+        return WORDS[60 - m] + ' to ' + WORDS[nextH(h)];
       }
-
-      function nextHour(h) { return (h % 12) + 1; }
-
-      function formatEnglishTime(h, m) {
-        if (m === 0) return hourToWord(h) + " o'clock";
-        if (m === 15) return 'a quarter past ' + hourToWord(h);
-        if (m === 30) return 'half past ' + hourToWord(h);
-        if (m === 45) return 'a quarter to ' + hourToWord(nextHour(h));
-        if (m < 30) return NUMBER_WORDS[m] + ' past ' + hourToWord(h);
-        return NUMBER_WORDS[60 - m] + ' to ' + hourToWord(nextHour(h));
+      function getDistractors(h, m, ans) {
+        const s = new Set();
+        const cands = [timeToEn(nextH(h), m), timeToEn(h === 1 ? 12 : h - 1, m)];
+        if (m === 0) cands.push('half past ' + WORDS[h], 'a quarter past ' + WORDS[h]);
+        else if (m === 30) cands.push(WORDS[h] + " o'clock", 'a quarter past ' + WORDS[h], 'a quarter to ' + WORDS[nextH(h)]);
+        else if (m === 15) cands.push('a quarter to ' + WORDS[nextH(h)], 'a quarter to ' + WORDS[h], 'half past ' + WORDS[h]);
+        else if (m === 45) cands.push('a quarter past ' + WORDS[h], 'a quarter to ' + WORDS[h], 'half past ' + WORDS[h]);
+        else if (m < 30) cands.push(WORDS[m] + ' to ' + WORDS[h], WORDS[m] + ' to ' + WORDS[nextH(h)]);
+        else { const r = 60 - m; cands.push(WORDS[r] + ' past ' + WORDS[h], WORDS[r] + ' to ' + WORDS[h]); }
+        cands.forEach(c => { if (c && c !== ans) s.add(c); });
+        let fm = 5;
+        while (s.size < 3 && fm < 60) { const a = timeToEn(h, fm); if (a !== ans) s.add(a); fm += 5; }
+        return Array.from(s).slice(0, 3);
       }
-
-      function generateDistractors(h, m, correctAnswer) {
-        var candidates = [];
-        function addCandidate(phrase) {
-          if (phrase && phrase !== correctAnswer && candidates.indexOf(phrase) === -1) candidates.push(phrase);
-        }
-
-        if (m === 0) {
-          addCandidate('half past ' + hourToWord(h));
-          addCandidate(formatEnglishTime(nextHour(h), 0));
-          addCandidate(formatEnglishTime(h === 1 ? 12 : h - 1, 0));
-          addCandidate('a quarter past ' + hourToWord(h));
-        } else if (m === 15) {
-          addCandidate('a quarter to ' + hourToWord(h));
-          addCandidate('a quarter to ' + hourToWord(nextHour(h)));
-          addCandidate('half past ' + hourToWord(h));
-          addCandidate('a quarter past ' + hourToWord(nextHour(h)));
-        } else if (m === 30) {
-          addCandidate('half past ' + hourToWord(nextHour(h)));
-          addCandidate('half past ' + hourToWord(h === 1 ? 12 : h - 1));
-          addCandidate(hourToWord(h) + " o'clock");
-          addCandidate('a quarter past ' + hourToWord(h));
-        } else if (m === 45) {
-          addCandidate('a quarter past ' + hourToWord(h));
-          addCandidate('a quarter to ' + hourToWord(h));
-          addCandidate('half past ' + hourToWord(h));
-          addCandidate('a quarter past ' + hourToWord(nextHour(h)));
-        } else if (m < 30) {
-          addCandidate(NUMBER_WORDS[m] + ' to ' + hourToWord(h));
-          addCandidate(NUMBER_WORDS[m] + ' to ' + hourToWord(nextHour(h)));
-          addCandidate(NUMBER_WORDS[m] + ' past ' + hourToWord(nextHour(h)));
-          var offUp = Math.max(1, Math.min(29, m + (m % 5 === 0 ? 5 : (m < 25 ? 1 : -1))));
-          addCandidate(NUMBER_WORDS[offUp] + ' past ' + hourToWord(h));
-          var offDown = Math.max(1, Math.min(29, m - (m % 5 === 0 ? 5 : 1)));
-          addCandidate(NUMBER_WORDS[offDown] + ' past ' + hourToWord(h));
-        } else {
-          var rem = 60 - m;
-          addCandidate(NUMBER_WORDS[rem] + ' past ' + hourToWord(h));
-          addCandidate(NUMBER_WORDS[rem] + ' to ' + hourToWord(h));
-          addCandidate(NUMBER_WORDS[rem] + ' past ' + hourToWord(nextHour(h)));
-          var remUp = Math.max(1, Math.min(29, rem + (m % 5 === 0 ? 5 : 1)));
-          addCandidate(NUMBER_WORDS[remUp] + ' to ' + hourToWord(nextHour(h)));
-          var remDown = Math.max(1, Math.min(29, rem - (m % 5 === 0 ? 5 : 1)));
-          addCandidate(NUMBER_WORDS[remDown] + ' to ' + hourToWord(nextHour(h)));
-        }
-
-        addCandidate(formatEnglishTime(nextHour(h), m));
-        addCandidate(formatEnglishTime(h === 1 ? 12 : h - 1, m));
-        addCandidate(formatEnglishTime(h, (m + 5) % 60));
-        return candidates.slice(0, 3);
-      }
-
-      // Level 1: 12 x 12 = 144 unique questions
-      var LEVEL_1_BANK = [];
-      var MULT_5_MINUTES = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
-      for (var h1 = 1; h1 <= 12; h1++) {
-        for (var i1 = 0; i1 < MULT_5_MINUTES.length; i1++) {
-          var m1 = MULT_5_MINUTES[i1];
-          var ans1 = formatEnglishTime(h1, m1);
-          LEVEL_1_BANK.push({ h: h1, m: m1, answer: ans1, distractors: generateDistractors(h1, m1, ans1) });
+      const LEVEL_1 = [], LEVEL_2 = [];
+      for (let h = 1; h <= 12; h++) {
+        for (let m = 0; m < 60; m++) {
+          const answer = timeToEn(h, m);
+          const q = { h, m, answer, distractors: getDistractors(h, m, answer) };
+          if (m % 5 === 0) LEVEL_1.push(q); else LEVEL_2.push(q);
         }
       }
 
-      // Level 2: 12 x 48 = 576 unique questions
-      var LEVEL_2_BANK = [];
-      for (var h2 = 1; h2 <= 12; h2++) {
-        for (var m2 = 1; m2 <= 59; m2++) {
-          if (m2 % 5 === 0) continue;
-          var ans2 = formatEnglishTime(h2, m2);
-          LEVEL_2_BANK.push({ h: h2, m: m2, answer: ans2, distractors: generateDistractors(h2, m2, ans2) });
-        }
-      }
-
-      // =====================================================================
-      // 4. UTILITIES, STORAGE & REPORTS
-      // =====================================================================
+      // ================= CLOCK SVG & HELPERS =================
+      const $ = id => document.getElementById(id);
+      const fmtDig = (h, m) => String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
       function shuffle(arr) {
-        var copy = arr.slice();
-        for (var i = copy.length - 1; i > 0; i--) {
-          var j = Math.floor(Math.random() * (i + 1));
-          var tmp = copy[i]; copy[i] = copy[j]; copy[j] = tmp;
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
         }
-        return copy;
+        return a;
       }
-
-      function formatDigital(h, m) {
-        return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
-      }
-
-      function getNowFormatted() {
-        return new Date().toLocaleString('id-ID', {
-          day: '2-digit', month: 'short', year: 'numeric',
-          hour: '2-digit', minute: '2-digit'
-        }) + ' WIB';
-      }
-
-      function clearPendingTimer() {
-        if (nextTimer !== null) { clearTimeout(nextTimer); nextTimer = null; }
-      }
-
-      function showScreen(name) {
-        el.screenLevel.classList.remove('active');
-        el.screenMode.classList.remove('active');
-        el.screenGame.classList.remove('active');
-        el.screenResult.classList.remove('active');
-        el.screenHistory.classList.remove('active');
-        if (name === 'level') el.screenLevel.classList.add('active');
-        if (name === 'mode') el.screenMode.classList.add('active');
-        if (name === 'game') el.screenGame.classList.add('active');
-        if (name === 'result') el.screenResult.classList.add('active');
-        if (name === 'history') el.screenHistory.classList.add('active');
-      }
-
-      function readLocalHistory() {
-        try {
-          var raw = localStorage.getItem(LOCAL_HISTORY_KEY);
-          if (!raw) return [SAMPLE_HISTORY_RECORD];
-          var parsed = JSON.parse(raw);
-          if (!Array.isArray(parsed) || parsed.length === 0) return [SAMPLE_HISTORY_RECORD];
-          return parsed;
-        } catch (err) {
-          return [SAMPLE_HISTORY_RECORD];
-        }
-      }
-
-      function saveReport(record) {
-        try {
-          var raw = localStorage.getItem(LOCAL_HISTORY_KEY);
-          var existing = raw ? JSON.parse(raw) : [];
-          var list = Array.isArray(existing) ? existing : [];
-          list.unshift(record);
-          localStorage.setItem(LOCAL_HISTORY_KEY, JSON.stringify(list.slice(0, 50)));
-        } catch (err) {}
-
-        if (!SCRIPT_URL) {
-          el.syncStatus.textContent = '💾 Tersimpan di HP (isi SCRIPT_URL agar sinkron jarak jauh)';
-          return;
-        }
-
-        el.syncStatus.textContent = '⏳ Mengirim laporan ke Bunda...';
-        fetch(SCRIPT_URL, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(record)
-        }).then(function () {
-          el.syncStatus.textContent = '✅ Terkirim otomatis ke Riwayat Bunda!';
-        }).catch(function () {
-          el.syncStatus.textContent = '⚠️ Gagal kirim online, tersimpan lokal.';
-        });
-      }
-
-      function buildReportText() {
-        if (!lastReport) return '';
-        var txt = (
-          'Assalamualaikum Bunda, laporan kuis selesai! 🎉\n\n' +
-          '👤 *Nama:* ' + lastReport.nama + '\n' +
-          '🎮 *Game:* Yusuf\'s Blox Time Shooter\n' +
-          '📚 *Level/Mode:* ' + lastReport.level + ' - ' + lastReport.mode + '\n' +
-          '🕒 *Waktu:* ' + lastReport.waktu + '\n' +
-          '✅ *Benar:* ' + lastReport.benar + '\n' +
-          '❌ *Salah:* ' + lastReport.salah + '\n' +
-          '⭐ *Skor:* ' + lastReport.skor
-        );
-        if (Array.isArray(lastReport.wrongDetails) && lastReport.wrongDetails.length > 0) {
-          txt += '\n\n📝 *Daftar Soal Salah:*\n' + lastReport.wrongDetails.map(function (wd, idx) {
-            return (idx + 1) + '. ' + formatDigital(wd.h, wd.m) + ' — Jawab: "' + wd.userAnswer + '" (Benar: "' + wd.correctAnswer + '")';
-          }).join('\n');
-        }
-        return txt;
-      }
-
-      function copyTextToClipboard(text) {
-        var ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        var ok = false;
-        try { ok = document.execCommand('copy'); } catch (err) {}
-        document.body.removeChild(ta);
-        return ok;
-      }
-
-      function laporBundaWA() {
-        if (!lastReport) return;
-        var text = buildReportText();
-        copyTextToClipboard(text);
-        var urlWA = 'https://wa.me/' + NOMOR_WA_BUNDA + '?text=' + encodeURIComponent(text);
-        var a = document.createElement('a');
-        a.href = urlWA;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-      }
-
-      function copyReportText() {
-        if (!lastReport) return;
-        if (copyTextToClipboard(buildReportText())) {
-          el.btnCopyReport.textContent = '✅ Laporan Tersalin!';
-          setTimeout(function () { el.btnCopyReport.textContent = '📋 Salin Laporan'; }, 2000);
-        } else {
-          el.btnCopyReport.textContent = '⚠️ Gagal menyalin';
-        }
-      }
-
-      // =====================================================================
-      // 5. HISTORY LIST & DETAIL MODAL
-      // =====================================================================
-      function openHistoryDetail(item) {
-        if (!item) return;
-        var wrongList = Array.isArray(item.wrongDetails) ? item.wrongDetails : [];
-        el.historyDetailSummary.innerHTML =
-          '<div>' +
-            '<div class="history-time">🕒 ' + (item.waktu || '-') + '</div>' +
-            '<div class="history-title" style="margin-top:2px;">' + (item.nama || 'Yusuf') + ' • ' + (item.level || '') + ' (' + (item.mode || '') + ')</div>' +
-          '</div>' +
-          '<div class="history-stats">' +
-            '<div class="history-counts">' +
-              '<span style="color:#16a34a;">✅ ' + item.benar + '</span>' +
-              '<span style="color:#dc2626;">❌ ' + item.salah + '</span>' +
-            '</div>' +
-            '<div style="color:#d97706; font-size:13px; margin-top:2px;">⭐ ' + item.skor + '</div>' +
-          '</div>';
-
-        if (wrongList.length === 0) {
-          el.historyDetailBody.innerHTML =
-            '<div class="perfect-badge" style="margin-bottom:0; text-align:center;">' +
-              '🌟 Sempurna! Tidak ada soal yang salah.' +
-            '</div>';
-        } else {
-          el.historyDetailBody.innerHTML =
-            '<div class="review-header">' +
-              '<span>📝 Soal yang Salah</span>' +
-              '<span class="pill pill-red">' + wrongList.length + ' soal</span>' +
-            '</div>' +
-            '<div class="review-list" style="max-height:46dvh;">' +
-              wrongList.map(function (wd) {
-                return '<div class="review-item">' +
-                  '<div class="review-clock"><svg viewBox="0 0 220 220" width="52" height="52">' +
-                    buildClockSVG(wd.h, wd.m) + '</svg></div>' +
-                  '<div class="review-text">' +
-                    '<div class="review-time">🕒 ' + formatDigital(wd.h, wd.m) + '</div>' +
-                    '<div class="review-wrong">❌ Jawaban Yusuf: ' + wd.userAnswer + '</div>' +
-                    '<div class="review-right">✅ Jawaban Benar: ' + wd.correctAnswer + '</div>' +
-                  '</div>' +
-                '</div>';
-              }).join('') +
-            '</div>';
-        }
-        el.historyDetailModal.classList.remove('hidden');
-      }
-
-      function renderHistoryItems(items) {
-        currentHistoryItems = Array.isArray(items) && items.length > 0 ? items : [SAMPLE_HISTORY_RECORD];
-        el.historyList.innerHTML = currentHistoryItems.map(function (it, idx) {
-          var wCount = Array.isArray(it.wrongDetails) ? it.wrongDetails.length : Number(it.salah || 0);
-          var hintText = wCount > 0 ? 'Lihat detail soal salah ▸' : 'Lihat detail hasil ▸';
-          return '<button type="button" class="history-item" data-history-idx="' + idx + '">' +
-            '<div class="history-meta">' +
-              '<div class="history-time">🕒 ' + (it.waktu || '-') + '</div>' +
-              '<div class="history-title">' + (it.nama || 'Yusuf') + ' • ' + (it.level || '') + ' (' + (it.mode || '') + ')</div>' +
-              '<div class="history-hint">' + hintText + '</div>' +
-            '</div>' +
-            '<div class="history-stats">' +
-              '<div class="history-counts">' +
-                '<span style="color:#16a34a;">✅ ' + it.benar + '</span>' +
-                '<span style="color:#dc2626;">❌ ' + it.salah + '</span>' +
-              '</div>' +
-              '<div style="color:#d97706; font-size:13px; margin-top:2px;">⭐ ' + it.skor + '</div>' +
-            '</div>' +
-          '</button>';
-        }).join('');
-
-        var cards = el.historyList.querySelectorAll('.history-item');
-        for (var i = 0; i < cards.length; i++) {
-          cards[i].addEventListener('click', function () {
-            var idx = Number(this.getAttribute('data-history-idx'));
-            openHistoryDetail(currentHistoryItems[idx]);
-          });
-        }
-      }
-
-      function loadHistory() {
-        el.historyList.innerHTML = '<div style="text-align:center; color:#475569; padding:20px; font-weight:800;">Memuat riwayat...</div>';
-        if (!SCRIPT_URL) {
-          el.historySubtitle.textContent = 'Mode lokal • Ketuk kartu untuk lihat detail soal salah';
-          renderHistoryItems(readLocalHistory());
-          return;
-        }
-        el.historySubtitle.textContent = 'Terhubung ke Google Sheets Bunda • Ketuk kartu untuk detail';
-        fetch(SCRIPT_URL)
-          .then(function (r) { return r.json(); })
-          .then(function (data) { renderHistoryItems(data); })
-          .catch(function () {
-            el.historySubtitle.textContent = 'Gagal memuat online, menampilkan data lokal';
-            renderHistoryItems(readLocalHistory());
-          });
-      }
-
-      // =====================================================================
-      // 6. ANALOG CLOCK SVG & KELAS LIVE
-      // =====================================================================
       function buildClockSVG(hour, minute) {
-        var cx = 110, cy = 110, r = 98;
-        var svg = '';
-        svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#ffffff" stroke="#0f172a" stroke-width="8"/>';
-        for (var i = 0; i < 60; i++) {
-          var ang = (i * 6 - 90) * Math.PI / 180;
-          var isMaj = i % 5 === 0;
-          var r1 = isMaj ? r - 16 : r - 10;
-          var r2 = r - 6;
-          svg += '<line x1="' + (cx + r1 * Math.cos(ang)).toFixed(1) + '" y1="' + (cy + r1 * Math.sin(ang)).toFixed(1) +
-            '" x2="' + (cx + r2 * Math.cos(ang)).toFixed(1) + '" y2="' + (cy + r2 * Math.sin(ang)).toFixed(1) +
-            '" stroke="' + (isMaj ? '#0f172a' : '#64748b') + '" stroke-width="' + (isMaj ? '4' : '1.6') + '" stroke-linecap="round"/>';
+        const cx = 110, cy = 110, r = 98;
+        let s = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffffff" stroke="#0f172a" stroke-width="5"/>`;
+        for (let i = 0; i < 60; i++) {
+          const ang = (i * 6 - 90) * Math.PI / 180;
+          const maj = i % 5 === 0;
+          const r1 = maj ? r - 15 : r - 10, r2 = r - 5;
+          s += `<line x1="${(cx + r1 * Math.cos(ang)).toFixed(1)}" y1="${(cy + r1 * Math.sin(ang)).toFixed(1)}" x2="${(cx + r2 * Math.cos(ang)).toFixed(1)}" y2="${(cy + r2 * Math.sin(ang)).toFixed(1)}" stroke="${maj ? '#0f172a' : '#64748b'}" stroke-width="${maj ? 3.5 : 1.5}" stroke-linecap="round"/>`;
         }
-        for (var n = 1; n <= 12; n++) {
-          var tang = (n * 30 - 90) * Math.PI / 180;
-          var rt = r - 29;
-          svg += '<text x="' + (cx + rt * Math.cos(tang)).toFixed(1) + '" y="' + (cy + rt * Math.sin(tang) + 6).toFixed(1) +
-            '" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="19" font-weight="700" fill="#0f172a">' + n + '</text>';
+        for (let n = 1; n <= 12; n++) {
+          const ang = (n * 30 - 90) * Math.PI / 180, rt = r - 28;
+          s += `<text x="${(cx + rt * Math.cos(ang)).toFixed(1)}" y="${(cy + rt * Math.sin(ang) + 6).toFixed(1)}" text-anchor="middle" font-size="18" font-weight="900" fill="#0f172a">${n}</text>`;
         }
-        var mAng = (minute * 6 - 90) * Math.PI / 180;
-        var hAng = (((hour % 12) + minute / 60) * 30 - 90) * Math.PI / 180;
-        var hx = (cx + 48 * Math.cos(hAng)).toFixed(1), hy = (cy + 48 * Math.sin(hAng)).toFixed(1);
-        var mx = (cx + 71 * Math.cos(mAng)).toFixed(1), my = (cy + 71 * Math.sin(mAng)).toFixed(1);
-        svg += '<line x1="' + cx + '" y1="' + (cy + 3) + '" x2="' + hx + '" y2="' + (Number(hy) + 3).toFixed(1) + '" stroke="rgba(15,23,42,0.2)" stroke-width="9" stroke-linecap="round"/>';
-        svg += '<line x1="' + cx + '" y1="' + (cy + 3) + '" x2="' + mx + '" y2="' + (Number(my) + 3).toFixed(1) + '" stroke="rgba(15,23,42,0.18)" stroke-width="6" stroke-linecap="round"/>';
-        svg += '<line x1="' + cx + '" y1="' + cy + '" x2="' + hx + '" y2="' + hy + '" stroke="#0f172a" stroke-width="9" stroke-linecap="round"/>';
-        svg += '<line x1="' + cx + '" y1="' + cy + '" x2="' + mx + '" y2="' + my + '" stroke="#ef4444" stroke-width="5.5" stroke-linecap="round"/>';
-        svg += '<circle cx="' + cx + '" cy="' + cy + '" r="8.5" fill="#0ea5e9" stroke="#0f172a" stroke-width="3"/>';
-        return svg;
+        const mAng = (minute * 6 - 90) * Math.PI / 180;
+        const hAng = (((hour % 12) + minute / 60) * 30 - 90) * Math.PI / 180;
+        s += `<line x1="${cx}" y1="${cy}" x2="${(cx + 48 * Math.cos(hAng)).toFixed(1)}" y2="${(cy + 48 * Math.sin(hAng)).toFixed(1)}" stroke="#0f172a" stroke-width="9" stroke-linecap="round"/>`;
+        s += `<line x1="${cx}" y1="${cy}" x2="${(cx + 71 * Math.cos(mAng)).toFixed(1)}" y2="${(cy + 71 * Math.sin(mAng)).toFixed(1)}" stroke="#e11d48" stroke-width="5.5" stroke-linecap="round"/>`;
+        s += `<circle cx="${cx}" cy="${cy}" r="8" fill="#0ea5e9" stroke="#0f172a" stroke-width="2.5"/>`;
+        return s;
       }
 
-      function initClassmates() {
-        classParticipants = [{ name: 'Yusuf', icon: '👑', score: 0, isPlayer: true }];
-        for (var i = 0; i < CLASSMATES.length; i++) {
-          classParticipants.push({ name: CLASSMATES[i].name, icon: CLASSMATES[i].icon, score: 0, isPlayer: false });
+      // ================= FX CANVAS =================
+      let lasers = [], particles = [];
+      const fxCanvas = $('fxCanvas');
+      const resizeFx = () => { fxCanvas.width = window.innerWidth; fxCanvas.height = window.innerHeight; };
+      const fireLaser = (x1, y1, x2, y2, color) => lasers.push({ x1, y1, x2, y2, color, life: 1 });
+      function explode(x, y, c1, c2) {
+        for (let i = 0; i < 20; i++) {
+          const a = Math.random() * Math.PI * 2, sp = Math.random() * 5 + 2;
+          particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, sz: Math.random() * 7 + 5, c: Math.random() > 0.5 ? c1 : c2, life: 1 });
         }
       }
-
-      function simulateClassRound() {
-        for (var i = 0; i < classParticipants.length; i++) {
-          var p = classParticipants[i];
-          if (p.isPlayer) p.score = score;
-          else if (Math.random() < 0.72) p.score += 100 + (Math.random() < 0.3 ? 20 : 0);
+      function popupScore(x, y, txt, color) {
+        const d = document.createElement('div');
+        d.className = 'score-pop';
+        d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.color = color; d.textContent = txt;
+        document.body.appendChild(d);
+        setTimeout(() => d.remove(), 920);
+      }
+      function fxLoop() {
+        const ctx = fxCanvas.getContext('2d');
+        ctx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+        for (let i = lasers.length - 1; i >= 0; i--) {
+          const l = lasers[i];
+          ctx.save(); ctx.globalAlpha = l.life;
+          ctx.strokeStyle = l.color; ctx.lineWidth = 9 * l.life; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(l.x1, l.y1); ctx.lineTo(l.x2, l.y2); ctx.stroke();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3 * l.life; ctx.stroke();
+          ctx.restore();
+          l.life -= 0.08;
+          if (l.life <= 0) lasers.splice(i, 1);
         }
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx; p.y += p.vy; p.vy += 0.16; p.life -= 0.032;
+          if (p.life <= 0) { particles.splice(i, 1); continue; }
+          ctx.save(); ctx.globalAlpha = p.life; ctx.fillStyle = p.c;
+          ctx.fillRect(p.x - p.sz / 2, p.y - p.sz / 2, p.sz, p.sz);
+          ctx.restore();
+        }
+        requestAnimationFrame(fxLoop);
       }
 
-      function getSortedStandings() {
-        return classParticipants.slice().sort(function (a, b) {
-          if (b.score !== a.score) return b.score - a.score;
-          if (a.isPlayer) return -1;
-          if (b.isPlayer) return 1;
-          return a.name.localeCompare(b.name);
+      // ================= STATE =================
+      let gameLevel = 1, gameMode = 'solo', isReview = false;
+      let sessionQs = [], wrongQs = [], qIdx = 0, score = 0, lives = 3, combo = 0, okCount = 0, badCount = 0;
+      let answering = false, timerId = null, participants = [], lastRec = null, activeModalRec = null;
+      let historyData = [];
+
+      // ================= STORAGE, GOOGLE SHEET & WA =================
+      function loadHistory() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : null;
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        } catch (e) {}
+        return DEFAULT_HISTORY.slice();
+      }
+      function saveHistory(list) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 50))); } catch (e) {}
+      }
+      function syncFromSheet() {
+        historyData = loadHistory();
+        $('histSubtitle').textContent = 'Terhubung ke data perangkat • Ketuk kartu untuk detail';
+        renderHistoryList();
+      }
+      function pushToSheet(rec) {
+        // Siap diaktifkan saat di-deploy ke GitHub Pages menggunakan SHEET_API_URL
+        void rec;
+      }
+      function sendWA(rec) {
+        const levelMode = `${rec.levelLabel} - ${rec.modeLabel}`;
+        let msg = `Assalamualaikum Ibu , laporan kuis Yusuf selesai! 🎉\n\n`;
+        msg += `👤 *Nama:* Yusuf\n`;
+        msg += `🎮 *Game:* Yusuf's RoBlox Time Shooter\n`;
+        msg += `📚 *Level/Mode:* ${levelMode}\n`;
+        msg += `🕒 *Waktu:* ${rec.date}\n`;
+        msg += `✅ *Benar:* ${rec.correct}\n`;
+        msg += `❌ *Salah:* ${rec.wrong}\n`;
+        msg += `⭐ *Skor:* ${rec.score}`;
+
+        if (Array.isArray(rec.wrongs) && rec.wrongs.length > 0) {
+          msg += `\n\n📝 *Daftar Soal Salah:*\n`;
+          rec.wrongs.forEach((w, i) => {
+            msg += `${i + 1}. ${w.digital} — Jawab: "${w.user || '-'}" (Benar: "${w.correct}")\n`;
+          });
+        } else if (Number(rec.wrong) > 0) {
+          msg += `\n\n📝 *Daftar Soal Salah:*\nTerdapat ${rec.wrong} soal salah (detail soal belum tercatat).`;
+        } else {
+          msg += `\n\n🌟 Sempurna! Tidak ada soal yang salah.`;
+        }
+        window.open('https://wa.me/' + BUNDA_WA + '?text=' + encodeURIComponent(msg.trim()), '_blank', 'noopener,noreferrer');
+      }
+
+      function renderHistoryList() {
+        const box = $('histList');
+        box.innerHTML = '';
+        historyData.forEach(rec => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'blox-card w-full p-4 text-left hover:bg-sky-50 transition';
+          const linkText = rec.wrong > 0 ? 'Lihat detail soal salah ▸' : 'Lihat detail hasil ▸';
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-[11px] font-extrabold text-sky-600">🕒 ${rec.date}</div>
+                <div class="text-sm font-black text-slate-900 mt-0.5 leading-snug">Yusuf • ${rec.levelLabel} (${rec.modeLabel})</div>
+                <div class="text-[11px] font-black text-amber-600 mt-1.5">${linkText}</div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-xs font-black">
+                  <span class="text-green-600">✅ ${rec.correct}</span>
+                  <span class="text-rose-600 ml-1.5">❌ ${rec.wrong}</span>
+                </div>
+                <div class="text-xs font-black text-amber-500 mt-1">⭐ ${rec.score}</div>
+              </div>
+            </div>
+          `;
+          card.addEventListener('click', () => openDetailModal(rec));
+          box.appendChild(card);
         });
       }
 
+      function openDetailModal(rec) {
+        activeModalRec = rec;
+        $('modalDate').textContent = '🕒 ' + rec.date;
+        $('modalTitle').textContent = `Yusuf • ${rec.levelLabel} (${rec.modeLabel})`;
+        $('modalCorrect').textContent = String(rec.correct);
+        $('modalWrong').textContent = String(rec.wrong);
+        $('modalScore').textContent = String(rec.score);
+        const wrongs = Array.isArray(rec.wrongs) ? rec.wrongs : [];
+        const wrongCount = Number(rec.wrong) || 0;
+
+        if (wrongs.length > 0) {
+          $('modalWrongSection').classList.remove('hidden');
+          $('modalPerfectNote').classList.add('hidden');
+          $('modalMissingWrongsNote').classList.add('hidden');
+          $('modalWrongBadge').textContent = wrongs.length + ' SOAL';
+          $('modalWrongList').innerHTML = wrongs.map(w => `
+            <div class="flex items-center gap-3 p-2.5 rounded-2xl bg-rose-50 border-3 border-slate-900" style="border-width:3px;">
+              <div class="shrink-0 bg-white rounded-full p-0.5 border-2 border-slate-900">
+                <svg viewBox="0 0 220 220" width="60" height="60">${buildClockSVG(w.h ?? 6, w.m ?? 0)}</svg>
+              </div>
+              <div class="text-xs font-extrabold leading-relaxed min-w-0">
+                <div class="text-sky-700">🕒 ${w.digital}</div>
+                <div class="text-rose-700">❌ Jawaban Yusuf: ${w.user || '-'}</div>
+                <div class="text-green-700">✅ Jawaban Benar: ${w.correct}</div>
+              </div>
+            </div>
+          `).join('');
+        } else if (wrongCount > 0) {
+          $('modalWrongSection').classList.add('hidden');
+          $('modalPerfectNote').classList.add('hidden');
+          $('modalMissingCount').textContent = String(wrongCount);
+          $('modalMissingWrongsNote').classList.remove('hidden');
+        } else {
+          $('modalWrongSection').classList.add('hidden');
+          $('modalMissingWrongsNote').classList.add('hidden');
+          $('modalPerfectNote').classList.remove('hidden');
+        }
+        $('detailModal').classList.remove('hidden');
+      }
+
+      // ================= RENDER KATALOG =================
+      function renderCatalog(filter) {
+        const grid = $('catalogGrid');
+        grid.innerHTML = '';
+        CATALOG.filter(c => filter === 'all' || c.cat === filter).forEach(item => {
+          const card = document.createElement('div');
+          card.className = 'blox-card p-4 flex flex-col items-center text-center gap-2.5 bg-white hover:-translate-y-1 transition';
+          card.innerHTML = `
+            <div class="w-full flex items-center justify-between gap-2">
+              <span class="blox-badge bg-slate-900 text-amber-300 text-[10px]">${item.digital}</span>
+              <span class="blox-badge ${item.color} text-[10px]">${item.badge}</span>
+            </div>
+            <div class="p-1.5 rounded-full bg-amber-400 border-4 border-slate-900 shadow-[0_4px_0_#0f172a] my-1">
+              <svg viewBox="0 0 220 220" width="124" height="124" aria-label="Jam ${item.digital}">${buildClockSVG(item.h, item.m)}</svg>
+            </div>
+            <div class="text-lg font-black text-slate-900 leading-tight">${item.en}</div>
+            <div class="text-xs font-bold text-slate-600 flex-1">${item.id}</div>
+          `;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'blox-btn btn-blue w-full py-2.5 text-xs mt-1';
+          btn.textContent = '🔊 Dengar';
+          btn.addEventListener('click', () => speakEn(item.en));
+          card.appendChild(btn);
+          grid.appendChild(card);
+        });
+      }
+
+      // ================= GAME ENGINE =================
+      function initClass() {
+        participants = [{ name: 'Yusuf', icon: '👑', score: 0, me: true }];
+        CLASSMATES.forEach(c => participants.push({ name: c.name, icon: c.icon, score: 0, me: false }));
+      }
+      function simClass() {
+        participants.forEach(p => {
+          if (p.me) p.score = score;
+          else if (Math.random() < 0.72) p.score += 100 + (Math.random() < 0.3 ? 20 : 0);
+        });
+      }
+      const sortedClass = () => participants.slice().sort((a, b) => b.score !== a.score ? b.score - a.score : (a.me ? -1 : b.me ? 1 : a.name.localeCompare(b.name)));
       function renderLiveStrip() {
-        var sorted = getSortedStandings();
-        var myRank = sorted.findIndex(function (p) { return p.isPlayer; }) + 1;
-        el.hudRankVal.textContent = String(myRank);
-        el.liveStrip.innerHTML = sorted.map(function (p, i) {
-          return '<div class="live-chip' + (p.isPlayer ? ' me' : '') + '">#' + (i + 1) + ' ' + p.icon + ' ' + p.name + '<span class="pts">' + p.score + '</span></div>';
-        }).join('');
+        const s = sortedClass();
+        $('hudRankVal').textContent = String(s.findIndex(p => p.me) + 1);
+        $('liveStrip').innerHTML = s.map((p, i) => `
+          <div class="shrink-0 px-2.5 py-1 rounded-full border-2 border-slate-900 text-[11px] font-black ${p.me ? 'bg-sky-500 text-white' : 'bg-white text-slate-900'}">
+            #${i + 1} ${p.icon} ${p.name} <span class="text-amber-500 ml-0.5">${p.score}</span>
+          </div>
+        `).join('');
       }
-
-      // =====================================================================
-      // 7. BLOCKY CLOUDS, LASER BOLTS, VOXEL DEBRIS & JUICE
-      // =====================================================================
-      function triggerWrongJuice() {
-        el.screenGame.classList.remove('shake');
-        void el.screenGame.offsetWidth;
-        el.screenGame.classList.add('shake');
-        el.vignetteFlash.classList.add('active');
-        setTimeout(function () { el.vignetteFlash.classList.remove('active'); }, 220);
-      }
-
-      function spawnPopup(x, y, text, color) {
-        var node = document.createElement('div');
-        node.className = 'score-pop';
-        node.style.left = x + 'px';
-        node.style.top = y + 'px';
-        node.style.color = color;
-        node.textContent = text;
-        document.body.appendChild(node);
-        setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 940);
-      }
-
-      function fireBlockyBolt(x1, y1, x2, y2, color) {
-        bolts.push({ x1: x1, y1: y1, x2: x2, y2: y2, color: color, life: 1 });
-      }
-
-      function spawnVoxelExplosion(x, y, c1, c2) {
-        for (var i = 0; i < 24; i++) {
-          var ang = Math.random() * Math.PI * 2;
-          var spd = Math.random() * 6 + 2;
-          cubes.push({
-            x: x, y: y,
-            vx: Math.cos(ang) * spd,
-            vy: Math.sin(ang) * spd - 2,
-            size: Math.floor(Math.random() * 9) + 6,
-            rot: Math.random() * Math.PI,
-            vRot: (Math.random() - 0.5) * 0.3,
-            color: Math.random() > 0.5 ? c1 : c2,
-            life: 1
-          });
-        }
-      }
-
-      function resizeCanvases() {
-        el.bgCanvas.width = el.fxCanvas.width = window.innerWidth;
-        el.bgCanvas.height = el.fxCanvas.height = window.innerHeight;
-        clouds = [];
-        for (var i = 0; i < 7; i++) {
-          clouds.push({
-            x: Math.random() * el.bgCanvas.width,
-            y: 28 + Math.random() * (el.bgCanvas.height * 0.42),
-            w: 76 + Math.random() * 70,
-            h: 26 + Math.random() * 14,
-            speed: 0.25 + Math.random() * 0.35
-          });
-        }
-      }
-
-      function drawBlockyCloud(ctx, c) {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-        ctx.strokeStyle = 'rgba(15, 23, 42, 0.14)';
-        ctx.lineWidth = 2;
-        // Main flat block
-        ctx.fillRect(c.x, c.y, c.w, c.h);
-        // Top puff block
-        ctx.fillRect(c.x + c.w * 0.2, c.y - c.h * 0.55, c.w * 0.55, c.h * 0.6);
-        // Subtle shadow underside
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.22)';
-        ctx.fillRect(c.x, c.y + c.h - 6, c.w, 6);
-      }
-
-      function animateLoop() {
-        var bgCtx = el.bgCanvas.getContext('2d');
-        var fxCtx = el.fxCanvas.getContext('2d');
-
-        // Background: Floating blocky Roblox clouds
-        bgCtx.clearRect(0, 0, el.bgCanvas.width, el.bgCanvas.height);
-        for (var i = 0; i < clouds.length; i++) {
-          var c = clouds[i];
-          c.x += c.speed;
-          if (c.x > el.bgCanvas.width + 20) {
-            c.x = -c.w - 30;
-            c.y = 28 + Math.random() * (el.bgCanvas.height * 0.42);
-          }
-          drawBlockyCloud(bgCtx, c);
-        }
-
-        // FX Canvas: Blocky laser bolts & voxel cube debris
-        fxCtx.clearRect(0, 0, el.fxCanvas.width, el.fxCanvas.height);
-        for (var j = bolts.length - 1; j >= 0; j--) {
-          var b = bolts[j];
-          fxCtx.save();
-          fxCtx.globalAlpha = b.life;
-          fxCtx.strokeStyle = '#0f172a';
-          fxCtx.lineWidth = 14 * b.life;
-          fxCtx.lineCap = 'square';
-          fxCtx.beginPath(); fxCtx.moveTo(b.x1, b.y1); fxCtx.lineTo(b.x2, b.y2); fxCtx.stroke();
-          fxCtx.strokeStyle = b.color;
-          fxCtx.lineWidth = 8 * b.life;
-          fxCtx.stroke();
-          fxCtx.strokeStyle = '#ffffff';
-          fxCtx.lineWidth = 3 * b.life;
-          fxCtx.stroke();
-          fxCtx.restore();
-          b.life -= 0.085;
-          if (b.life <= 0) bolts.splice(j, 1);
-        }
-
-        for (var k = cubes.length - 1; k >= 0; k--) {
-          var cb = cubes[k];
-          cb.x += cb.vx;
-          cb.y += cb.vy;
-          cb.vy += 0.25;
-          cb.rot += cb.vRot;
-          cb.life -= 0.03;
-          if (cb.life <= 0) { cubes.splice(k, 1); continue; }
-          fxCtx.save();
-          fxCtx.globalAlpha = cb.life;
-          fxCtx.translate(cb.x, cb.y);
-          fxCtx.rotate(cb.rot);
-          fxCtx.fillStyle = cb.color;
-          fxCtx.strokeStyle = '#0f172a';
-          fxCtx.lineWidth = 2;
-          fxCtx.fillRect(-cb.size / 2, -cb.size / 2, cb.size, cb.size);
-          fxCtx.strokeRect(-cb.size / 2, -cb.size / 2, cb.size, cb.size);
-          fxCtx.restore();
-        }
-        requestAnimationFrame(animateLoop);
-      }
-
-      // =====================================================================
-      // 8. GAME LOGIC
-      // =====================================================================
       function updateHUD() {
-        var total = sessionQuestions.length || 1;
-        el.hudQNum.textContent = String(Math.min(currentIndex + 1, total));
-        el.hudQTotal.textContent = String(total);
-        el.hudScore.textContent = String(score);
-        el.progressBar.style.width = ((Math.min(currentIndex + 1, total) / total) * 100) + '%';
-
-        if (isReviewMode) {
-          el.hudLevelBadge.textContent = 'Review ' + (gameMode === 'short' ? 'Ketik' : 'PG') + ' • ' + total + ' Soal';
-          el.hudLevelBadge.className = 'pill pill-red';
-        } else {
-          var lvText = gameLevel === 1 ? 'Lv.1' : 'Lv.2';
-          var mdText = gameMode === 'solo' ? 'Solo' : gameMode === 'short' ? 'Isian' : 'LIVE';
-          el.hudLevelBadge.textContent = lvText + ' • ' + mdText;
-          el.hudLevelBadge.className = gameMode === 'short' ? 'pill pill-purple' : (gameLevel === 1 ? 'pill pill-green' : 'pill pill-amber');
-        }
-
-        if (gameMode === 'solo' || gameMode === 'short' || isReviewMode) {
-          el.hudLives.classList.remove('hidden');
-          el.hudRankBadge.classList.add('hidden');
-          el.liveStrip.classList.add('hidden');
-          var hearts = '';
-          for (var i = 0; i < 3; i++) hearts += i < lives ? '❤️' : '🖤';
-          el.hudLives.textContent = hearts;
-        } else {
-          el.hudLives.classList.add('hidden');
-          el.hudRankBadge.classList.remove('hidden');
-          el.liveStrip.classList.remove('hidden');
+        const tot = sessionQs.length || 1;
+        $('hudQNum').textContent = String(Math.min(qIdx + 1, tot));
+        $('hudQTotal').textContent = String(tot);
+        $('hudScore').textContent = String(score);
+        $('hudProgress').style.width = ((Math.min(qIdx + 1, tot) / tot) * 100) + '%';
+        const lv = gameLevel === 1 ? 'LV.1' : 'LV.2';
+        const md = isReview ? 'REVIEW' : (gameMode === 'solo' ? 'SOLO' : gameMode === 'short' ? 'KETIK' : 'LIVE');
+        $('hudLevelBadge').textContent = `${lv} • ${md}`;
+        $('hudLevelBadge').className = `blox-badge text-[11px] text-white ${isReview ? 'bg-rose-500' : gameMode === 'short' ? 'bg-purple-500' : gameLevel === 1 ? 'bg-green-500' : 'bg-amber-500'}`;
+        if (gameMode === 'class' && !isReview) {
+          $('hudLives').classList.add('hidden'); $('hudRank').classList.remove('hidden'); $('liveStrip').classList.remove('hidden');
           renderLiveStrip();
+        } else {
+          $('hudLives').classList.remove('hidden'); $('hudRank').classList.add('hidden'); $('liveStrip').classList.add('hidden');
+          $('hudLives').textContent = '❤️'.repeat(lives) + '🖤'.repeat(Math.max(0, 3 - lives));
         }
-
-        if (combo >= 2) { el.hudCombo.classList.remove('hidden'); el.hudComboVal.textContent = String(combo); }
-        else el.hudCombo.classList.add('hidden');
+        if (combo >= 2) { $('hudCombo').classList.remove('hidden'); $('hudComboVal').textContent = String(combo); }
+        else $('hudCombo').classList.add('hidden');
       }
 
-      function normalizeEnglishTime(text) {
-        var s = String(text || '').toLowerCase().trim().replace(/\s+/g, ' ');
-        s = s.replace(/^(it's|it is)\s+/i, '');
-        s = s.replace(/^a\s+(quarter\s+(past|to)\s+)/i, '$1');
-        return s.trim();
-      }
-
-      function renderQuestion() {
-        isAnswering = false;
-        var q = sessionQuestions[currentIndex];
+      function renderQ() {
+        answering = false;
+        const q = sessionQs[qIdx];
         updateHUD();
-        el.answerReveal.innerHTML = '';
-        el.answerReveal.style.background = 'transparent';
-        el.analogClock.innerHTML = buildClockSVG(q.h, q.m);
-
+        $('answerReveal').innerHTML = '';
+        $('gameClockSvg').innerHTML = buildClockSVG(q.h, q.m);
         if (gameMode === 'short') {
-          el.targetsGrid.classList.add('hidden');
-          el.shortAnswerBox.classList.remove('hidden', 'sa-correct', 'sa-wrong');
-          el.shortAnswerInput.disabled = false;
-          el.btnSubmitShort.disabled = false;
-          el.shortAnswerInput.value = '';
-          el.rangeHint.textContent = '✦ Ketik lalu tekan Enter atau TEMBAK! ✦';
-          setTimeout(function () {
-            if (el.screenGame.classList.contains('active') && !isAnswering) el.shortAnswerInput.focus();
-          }, 80);
+          $('targetsGrid').classList.add('hidden');
+          $('shortAnswerForm').classList.remove('hidden');
+          $('shortInput').disabled = false; $('btnSubmitShort').disabled = false; $('shortInput').value = '';
+          $('rangeHint').textContent = '✦ KETIK JAWABAN LALU TEKAN ENTER / TEMBAK ✦';
+          setTimeout(() => $('shortInput').focus(), 80);
           return;
         }
-
-        el.shortAnswerBox.classList.add('hidden');
-        el.targetsGrid.classList.remove('hidden');
-        el.rangeHint.textContent = '✦ Klik Peti Target atau Tekan 1–4 / A–D ✦';
-
-        var options = shuffle([{ label: q.answer, isCorrect: true }].concat(q.distractors.map(function (d) { return { label: d, isCorrect: false }; })));
-        var letters = ['A', 'B', 'C', 'D'];
-        el.targetsGrid.innerHTML = '';
-
-        options.forEach(function (opt, i) {
-          var btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'crate-card crate-' + i;
-          btn.setAttribute('data-correct', opt.isCorrect ? '1' : '0');
-          btn.innerHTML =
-            '<div class="crate-studs"><span class="crate-stud"></span><span class="crate-stud"></span><span class="crate-stud"></span></div>' +
-            '<span class="crate-letter">' + letters[i] + '</span>' +
-            '<span class="crate-label">' + opt.label + '</span>';
-          btn.addEventListener('click', function () { handleShot(btn, opt.isCorrect, opt.label, q); });
-          el.targetsGrid.appendChild(btn);
+        $('shortAnswerForm').classList.add('hidden');
+        $('targetsGrid').classList.remove('hidden');
+        $('rangeHint').textContent = '✦ KLIK PETI TARGET ATAU TEKAN 1–4 / A–D ✦';
+        const opts = shuffle([{ label: q.answer, ok: true }, ...q.distractors.map(d => ({ label: d, ok: false }))]);
+        const letters = ['A', 'B', 'C', 'D'];
+        const cls = ['crate-a', 'crate-b', 'crate-c', 'crate-d'];
+        $('targetsGrid').innerHTML = '';
+        opts.forEach((o, i) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = `crate-target ${cls[i]}`;
+          b.dataset.ok = o.ok ? '1' : '0';
+          b.innerHTML = `
+            <div class="crate-accent-bar"><span></span><span></span><span></span></div>
+            <span class="w-7 h-7 rounded-lg bg-white border-2 border-slate-900 text-slate-900 font-black text-xs flex items-center justify-center shadow-[0_2px_0_#0f172a]">${letters[i]}</span>
+            <span class="text-[11px] sm:text-xs font-black text-white leading-tight drop-shadow-[0_1.5px_0_rgba(15,23,42,0.5)]">${o.label}</span>
+          `;
+          b.addEventListener('click', () => handleShot(b, o.ok, o.label, q));
+          $('targetsGrid').appendChild(b);
         });
       }
 
-      function handleShortAnswerSubmit() {
-        if (isAnswering || gameMode !== 'short') return;
-        var rawInput = el.shortAnswerInput.value.trim();
-        if (!rawInput) { el.shortAnswerInput.focus(); return; }
-        isAnswering = true;
-        el.shortAnswerInput.disabled = true;
-        el.btnSubmitShort.disabled = true;
-
-        var q = sessionQuestions[currentIndex];
-        var isCorrect = normalizeEnglishTime(rawInput) === normalizeEnglishTime(q.answer);
-        var rangeRect = el.shootingRange.getBoundingClientRect();
-        var boxRect = el.shortAnswerBox.getBoundingClientRect();
-        var centerX = boxRect.left + boxRect.width / 2;
-        var centerY = boxRect.top + boxRect.height / 2;
-        if (rangeRect.width > 0) el.playerAvatar.style.left = '50%';
-
-        sfxBlaster();
-        fireBlockyBolt(centerX, rangeRect.bottom - 58, centerX, centerY, isCorrect ? '#4ade80' : '#ef4444');
-        var digital = formatDigital(q.h, q.m);
-        if (isCorrect) {
-          combo++; correctCount++;
-          score += 100 + (combo >= 2 ? combo * 20 : 0);
-          el.shortAnswerBox.classList.add('sa-correct');
-          sfxCoin();
-          spawnVoxelExplosion(centerX, centerY, '#4ade80', '#fde047');
-          spawnPopup(centerX, centerY - 12, combo >= 2 ? 'COMBO x' + combo + '!' : 'HEADSHOT! +100', '#fde047');
-          el.answerReveal.style.background = '#dcfce7';
-          el.answerReveal.innerHTML = '<span style="color:#15803d;">✅ ' + digital + ' = "' + q.answer + '"</span>';
+      function handleShot(btn, ok, chosen, q) {
+        if (answering) return;
+        answering = true;
+        const rRect = $('shootingRange').getBoundingClientRect();
+        const tRect = btn.getBoundingClientRect();
+        const cx = tRect.left + tRect.width / 2, cy = tRect.top + tRect.height / 2;
+        if (rRect.width > 0) $('playerBlox').style.left = Math.max(10, Math.min(90, ((cx - rRect.left) / rRect.width) * 100)) + '%';
+        sfxLaser(); fireLaser(cx, rRect.bottom - 56, cx, cy, ok ? '#fde047' : '#fb7185');
+        const all = $('targetsGrid').querySelectorAll('.crate-target');
+        all.forEach(b => { if (b !== btn) b.classList.add('crate-dim'); });
+        const dig = fmtDig(q.h, q.m);
+        if (ok) {
+          combo++; okCount++;
+          const gain = 100 + (combo >= 2 ? combo * 20 : 0); score += gain;
+          btn.classList.add('crate-correct'); sfxCorrect(); explode(cx, cy, '#4ade80', '#fde047');
+          popupScore(cx, cy - 10, combo >= 2 ? `+${gain} STREAK!` : '+100', '#4ade80');
+          $('answerReveal').innerHTML = `<span class="px-3 py-1 rounded-full bg-green-500 text-white border-2 border-slate-900">✅ ${dig} = "${q.answer}"</span>`;
         } else {
-          combo = 0; wrongCount++;
-          wrongQuestions.push({ question: q, userAnswer: rawInput, correctAnswer: q.answer });
-          if (!isReviewMode) lives = Math.max(0, lives - 1);
-          el.shortAnswerBox.classList.add('sa-wrong');
-          sfxOof();
-          spawnVoxelExplosion(centerX, centerY, '#ef4444', '#f97316');
-          el.answerReveal.style.background = '#fee2e2';
-          el.answerReveal.innerHTML = '<span style="color:#b91c1c;">❌ Benar: "' + q.answer + '"</span>';
-          triggerWrongJuice();
+          combo = 0; badCount++;
+          wrongQs.push({ q, user: chosen, correct: q.answer });
+          if (gameMode !== 'class' && !isReview) lives = Math.max(0, lives - 1);
+          btn.classList.add('crate-wrong');
+          all.forEach(b => { if (b.dataset.ok === '1') { b.classList.remove('crate-dim'); b.classList.add('crate-correct'); } });
+          sfxWrong(); explode(cx, cy, '#fb7185', '#fbbf24');
+          $('answerReveal').innerHTML = `<span class="px-3 py-1 rounded-full bg-rose-500 text-white border-2 border-slate-900">❌ Benar: ${dig} = "${q.answer}"</span>`;
+          $('gameWrap').classList.remove('shake'); void $('gameWrap').offsetWidth; $('gameWrap').classList.add('shake');
         }
+        if (gameMode === 'class' && !isReview) simClass();
         updateHUD();
-        clearPendingTimer();
-        nextTimer = setTimeout(function () {
-          currentIndex++;
-          if (currentIndex >= sessionQuestions.length || (!isReviewMode && lives <= 0)) finishGame();
-          else renderQuestion();
-        }, isCorrect ? 900 : 1350);
+        clearTimeout(timerId);
+        timerId = setTimeout(() => {
+          qIdx++;
+          const dead = gameMode !== 'class' && !isReview && lives <= 0;
+          if (qIdx >= sessionQs.length || dead) finishGame(); else renderQ();
+        }, ok ? 900 : 1250);
       }
 
-      function handleShot(btnEl, isCorrect, chosenLabel, q) {
-        if (isAnswering) return;
-        isAnswering = true;
-        var rangeRect = el.shootingRange.getBoundingClientRect();
-        var targetRect = btnEl.getBoundingClientRect();
-        var cx = targetRect.left + targetRect.width / 2;
-        var cy = targetRect.top + targetRect.height / 2;
-        if (rangeRect.width > 0) {
-          var pct = Math.max(8, Math.min(92, ((cx - rangeRect.left) / rangeRect.width) * 100));
-          el.playerAvatar.style.left = pct + '%';
-        }
-        sfxBlaster();
-        fireBlockyBolt(cx, rangeRect.bottom - 58, cx, cy, isCorrect ? '#4ade80' : '#ef4444');
-        var allBtns = el.targetsGrid.querySelectorAll('.crate-card');
-        for (var i = 0; i < allBtns.length; i++) if (allBtns[i] !== btnEl) allBtns[i].classList.add('crate-dim');
-
-        var digital = formatDigital(q.h, q.m);
-        if (isCorrect) {
-          combo++; correctCount++;
-          score += 100 + (combo >= 2 ? combo * 20 : 0);
-          btnEl.classList.add('crate-correct');
-          sfxCoin();
-          spawnVoxelExplosion(cx, cy, '#4ade80', '#fde047');
-          spawnPopup(cx, cy - 10, combo >= 2 ? 'COMBO x' + combo + '!' : '+100!', '#fde047');
-          el.answerReveal.style.background = '#dcfce7';
-          el.answerReveal.innerHTML = '<span style="color:#15803d;">✅ ' + digital + ' = "' + q.answer + '"</span>';
+      const normTxt = s => String(s || '').toLowerCase().trim().replace(/\s+/g, ' ').replace(/^(it's|it is)\s+/i, '').replace(/^a\s+(quarter\s+(past|to)\s+)/i, '$1').trim();
+      function handleShort() {
+        if (answering) return;
+        const raw = $('shortInput').value.trim();
+        if (!raw) { $('shortInput').focus(); return; }
+        answering = true; $('shortInput').disabled = true; $('btnSubmitShort').disabled = true;
+        const q = sessionQs[qIdx];
+        const ok = normTxt(raw) === normTxt(q.answer);
+        const rRect = $('shootingRange').getBoundingClientRect();
+        const fRect = $('shortAnswerForm').getBoundingClientRect();
+        const cx = fRect.left + fRect.width / 2, cy = fRect.top + fRect.height / 2;
+        sfxLaser(); fireLaser(cx, rRect.bottom - 56, cx, cy, ok ? '#fde047' : '#fb7185');
+        const dig = fmtDig(q.h, q.m);
+        if (ok) {
+          combo++; okCount++;
+          const gain = 100 + (combo >= 2 ? combo * 20 : 0); score += gain;
+          sfxCorrect(); explode(cx, cy, '#4ade80', '#fde047');
+          popupScore(cx, cy - 10, combo >= 2 ? `+${gain} STREAK!` : '+100', '#4ade80');
+          $('answerReveal').innerHTML = `<span class="px-3 py-1 rounded-full bg-green-500 text-white border-2 border-slate-900">✅ ${dig} = "${q.answer}"</span>`;
         } else {
-          combo = 0; wrongCount++;
-          wrongQuestions.push({ question: q, userAnswer: chosenLabel, correctAnswer: q.answer });
-          if (gameMode === 'solo' && !isReviewMode) lives = Math.max(0, lives - 1);
-          btnEl.classList.add('crate-wrong');
-          for (var j = 0; j < allBtns.length; j++) {
-            if (allBtns[j].getAttribute('data-correct') === '1') {
-              allBtns[j].classList.remove('crate-dim'); allBtns[j].classList.add('crate-correct');
-            }
-          }
-          sfxOof();
-          spawnVoxelExplosion(cx, cy, '#ef4444', '#f97316');
-          el.answerReveal.style.background = '#fee2e2';
-          el.answerReveal.innerHTML = '<span style="color:#b91c1c;">❌ Benar: "' + q.answer + '"</span>';
-          triggerWrongJuice();
+          combo = 0; badCount++;
+          wrongQs.push({ q, user: raw, correct: q.answer });
+          if (!isReview) lives = Math.max(0, lives - 1);
+          sfxWrong(); explode(cx, cy, '#fb7185', '#fbbf24');
+          $('answerReveal').innerHTML = `<span class="px-3 py-1 rounded-full bg-rose-500 text-white border-2 border-slate-900">❌ Benar: ${dig} = "${q.answer}"</span>`;
         }
-        if (gameMode === 'class' && !isReviewMode) simulateClassRound();
         updateHUD();
-        clearPendingTimer();
-        nextTimer = setTimeout(function () {
-          currentIndex++;
-          var outOfLives = (gameMode === 'solo' || gameMode === 'short') && !isReviewMode && lives <= 0;
-          if (currentIndex >= sessionQuestions.length || outOfLives) finishGame();
-          else renderQuestion();
-        }, isCorrect ? 900 : 1200);
+        clearTimeout(timerId);
+        timerId = setTimeout(() => {
+          qIdx++;
+          const dead = !isReview && lives <= 0;
+          if (qIdx >= sessionQs.length || dead) finishGame(); else renderQ();
+        }, ok ? 950 : 1350);
       }
 
       function finishGame() {
-        clearPendingTimer();
-        sfxVictory();
-        showScreen('result');
+        clearTimeout(timerId); sfxWin();
+        $('gameOverlay').classList.add('hidden');
+        $('resultOverlay').classList.remove('hidden');
+        const tot = sessionQs.length || 1;
+        if (gameMode === 'class' && !isReview) {
+          $('resSoloStats').classList.add('hidden'); $('resClassBox').classList.remove('hidden');
+          const s = sortedClass(), rank = s.findIndex(p => p.me) + 1;
+          $('resStars').textContent = rank === 1 ? '🏆🥇' : rank <= 3 ? '🥈⭐' : '🎮⭐';
+          $('resTitle').textContent = `Yusuf Peringkat #${rank}!`;
+          $('resMsg').textContent = `Skor: ${score} poin (${okCount}/${tot} benar)`;
+          $('resStandings').innerHTML = s.map((p, i) => `
+            <div class="flex items-center justify-between px-3 py-2 rounded-xl border-2 border-slate-900 text-xs font-black ${p.me ? 'bg-sky-200' : 'bg-white'}">
+              <span>${i + 1}. ${p.icon} ${p.name}${p.me ? ' (Kamu)' : ''}</span>
+              <span class="text-amber-600">${p.score} pts</span>
+            </div>
+          `).join('');
+        } else {
+          $('resSoloStats').classList.remove('hidden'); $('resClassBox').classList.add('hidden');
+          $('resScore').textContent = String(score); $('resCorrect').textContent = String(okCount); $('resWrong').textContent = String(badCount);
+          const ratio = okCount / tot;
+          $('resStars').textContent = ratio >= 0.9 ? '⭐⭐⭐' : ratio >= 0.6 ? '⭐⭐' : '⭐';
+          $('resTitle').textContent = ratio >= 0.9 ? 'Luar Biasa, Yusuf! 🏆' : ratio >= 0.6 ? 'Hebat, Yusuf! 🎉' : 'Semangat Terus, Yusuf!';
+          $('resMsg').textContent = `Kamu menjawab benar ${okCount} dari ${tot} soal.`;
+        }
 
-        var total = sessionQuestions.length || 1;
-        var lvLabel = gameLevel === 1 ? 'Lv.1 Kelipatan 5' : 'Lv.2 Menit Spesifik';
-        var mdLabel = isReviewMode ? 'Review Salah' : (gameMode === 'solo' ? 'Solo' : gameMode === 'short' ? 'Isian Singkat' : 'Kelas LIVE');
-
-        lastReport = {
-          waktu: getNowFormatted(),
-          nama: 'Yusuf',
-          level: lvLabel,
-          mode: mdLabel,
-          benar: correctCount,
-          salah: wrongCount,
-          skor: score,
-          wrongDetails: wrongQuestions.map(function (item) {
-            return { h: item.question.h, m: item.question.m, userAnswer: item.userAnswer, correctAnswer: item.correctAnswer };
-          })
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' +
+          String(now.getHours()).padStart(2, '0') + '.' + String(now.getMinutes()).padStart(2, '0') + ' WIB';
+        lastRec = {
+          id: 'r' + Date.now(), date: dateStr,
+          levelLabel: gameLevel === 1 ? 'Lv.1 Kelipatan 5' : 'Lv.2 Spesifik',
+          modeLabel: isReview ? 'Review Salah' : (gameMode === 'solo' ? 'Solo' : gameMode === 'short' ? 'Isian Singkat' : 'Kelas LIVE'),
+          correct: okCount, wrong: badCount, total: tot, score: score,
+          wrongs: wrongQs.map(w => ({ h: w.q.h, m: w.q.m, digital: fmtDig(w.q.h, w.q.m), user: w.user, correct: w.correct }))
         };
-        saveReport(lastReport);
+        historyData.unshift(lastRec);
+        saveHistory(historyData);
+        pushToSheet(lastRec);
 
-        if (gameMode === 'solo' || gameMode === 'short' || isReviewMode) {
-          el.soloResultBox.classList.remove('hidden');
-          el.classResultBox.classList.add('hidden');
-          el.finalScore.textContent = String(score);
-          el.finalCorrect.textContent = String(correctCount);
-          el.finalWrong.textContent = String(wrongCount);
-          var ratio = correctCount / total;
-          el.resultStars.textContent = ratio >= 0.9 ? '⭐⭐⭐' : ratio >= 0.6 ? '⭐⭐' : '⭐';
-          el.resultTitle.textContent = isReviewMode
-            ? (wrongQuestions.length === 0 ? 'Review Sempurna! 🏆' : 'Review Selesai! 🎉')
-            : (ratio >= 0.9 ? 'GG! Luar Biasa, Yusuf! 🏆' : ratio >= 0.6 ? 'Hebat, Yusuf! 🎉' : 'Semangat Terus, Yusuf!');
-          el.resultMessage.textContent = 'Kamu menjawab benar ' + correctCount + ' dari ' + total + ' soal.';
+        if (wrongQs.length > 0) {
+          $('resPerfect').classList.add('hidden');
+          $('btnResRetryWrong').classList.remove('hidden');
+          $('btnResRetryWrong').textContent = `🔁 Main Ulang Soal yang Salah (${wrongQs.length})`;
+          $('resReviewWrap').classList.remove('hidden');
+          $('resReviewCount').textContent = wrongQs.length + ' SOAL';
+          $('resReviewList').innerHTML = wrongQs.map(w => `
+            <div class="flex items-center gap-2.5 p-2.5 rounded-2xl bg-rose-50 border-3 border-slate-900" style="border-width:3px;">
+              <div class="shrink-0 bg-white rounded-full p-0.5 border-2 border-slate-900">
+                <svg viewBox="0 0 220 220" width="52" height="52">${buildClockSVG(w.q.h, w.q.m)}</svg>
+              </div>
+              <div class="text-xs font-extrabold leading-snug">
+                <div class="text-sky-700">🕒 ${fmtDig(w.q.h, w.q.m)}</div>
+                <div class="text-rose-700">❌ Yusuf: ${w.user}</div>
+                <div class="text-green-700">✅ Benar: ${w.correct}</div>
+              </div>
+            </div>
+          `).join('');
         } else {
-          el.soloResultBox.classList.add('hidden');
-          el.classResultBox.classList.remove('hidden');
-          var sorted = getSortedStandings();
-          var rank = sorted.findIndex(function (p) { return p.isPlayer; }) + 1;
-          el.resultStars.textContent = rank === 1 ? '🏆🥇' : rank <= 3 ? '🥈⭐' : '🎮⭐';
-          el.resultTitle.textContent = 'Yusuf Peringkat #' + rank + '!';
-          el.resultMessage.textContent = rank === 1 ? 'Juara 1 di Kelas LIVE!' : 'Skor Yusuf: ' + score + ' poin (' + correctCount + '/' + total + ' benar).';
-          el.finalStandingsList.innerHTML = sorted.map(function (p, i) {
-            return '<div class="standing-row' + (p.isPlayer ? ' me' : '') + '"><span>' + (i + 1) + '. ' + p.icon + ' ' + p.name + (p.isPlayer ? ' (Kamu)' : '') + '</span><span style="color:#0369a1; font-family:\'Fredoka\',sans-serif;">' + p.score + ' pts</span></div>';
-          }).join('');
-        }
-
-        if (wrongQuestions.length > 0) {
-          el.perfectBadge.classList.add('hidden');
-          el.btnRetryWrong.classList.remove('hidden');
-          el.btnRetryWrong.textContent = '🔁 MAIN ULANG SOAL YANG SALAH (' + wrongQuestions.length + ' soal)';
-          el.wrongReviewSection.classList.remove('hidden');
-          el.wrongReviewCount.textContent = wrongQuestions.length + ' soal';
-          el.wrongReviewList.innerHTML = wrongQuestions.map(function (item) {
-            return '<div class="review-item"><div class="review-clock"><svg viewBox="0 0 220 220" width="52" height="52">' +
-              buildClockSVG(item.question.h, item.question.m) + '</svg></div><div class="review-text">' +
-              '<div class="review-time">🕒 ' + formatDigital(item.question.h, item.question.m) + '</div>' +
-              '<div class="review-wrong">❌ Jawabanmu: ' + item.userAnswer + '</div>' +
-              '<div class="review-right">✅ Benar: ' + item.correctAnswer + '</div></div></div>';
-          }).join('');
-        } else {
-          el.btnRetryWrong.classList.add('hidden');
-          el.wrongReviewSection.classList.add('hidden');
-          el.perfectBadge.classList.remove('hidden');
+          $('resPerfect').classList.remove('hidden');
+          $('btnResRetryWrong').classList.add('hidden');
+          $('resReviewWrap').classList.add('hidden');
         }
       }
 
-      function goToMenu() {
-        clearPendingTimer();
-        isAnswering = false;
-        showScreen('level');
+      function startGame(review, customQs) {
+        clearTimeout(timerId); answering = false; isReview = Boolean(review);
+        sessionQs = (isReview && customQs && customQs.length) ? shuffle(customQs) : shuffle(gameLevel === 1 ? LEVEL_1 : LEVEL_2).slice(0, 10);
+        wrongQs = []; qIdx = 0; score = 0; lives = 3; combo = 0; okCount = 0; badCount = 0;
+        if (gameMode === 'class' && !isReview) initClass();
+        $('playerBlox').style.left = '50%';
+        $('modeOverlay').classList.add('hidden');
+        $('resultOverlay').classList.add('hidden');
+        $('gameOverlay').classList.remove('hidden');
+        renderQ();
       }
 
-      function startGame(reviewMode, customQuestions) {
-        clearPendingTimer();
-        isAnswering = false;
-        isReviewMode = Boolean(reviewMode);
-        if (isReviewMode && Array.isArray(customQuestions) && customQuestions.length > 0) {
-          sessionQuestions = shuffle(customQuestions);
-        } else {
-          sessionQuestions = shuffle(gameLevel === 1 ? LEVEL_1_BANK : LEVEL_2_BANK).slice(0, 10);
-        }
-        wrongQuestions = [];
-        currentIndex = 0;
-        score = 0;
-        lives = 3;
-        combo = 0;
-        correctCount = 0;
-        wrongCount = 0;
-        if (gameMode === 'class' && !isReviewMode) initClassmates();
-        el.playerAvatar.style.left = '50%';
-        showScreen('game');
-        renderQuestion();
-      }
+      // ================= INIT EVENTS =================
+      document.addEventListener('DOMContentLoaded', () => {
+        historyData = loadHistory();
+        renderCatalog('all');
+        renderHistoryList();
+        resizeFx();
+        fxLoop();
+        window.addEventListener('resize', resizeFx);
 
-      // =====================================================================
-      // 9. SAFE INITIALIZATION ON DOMContentLoaded
-      // =====================================================================
-      document.addEventListener('DOMContentLoaded', function () {
-        el = {
-          bgCanvas: document.getElementById('bgCanvas'),
-          fxCanvas: document.getElementById('fxCanvas'),
-          vignetteFlash: document.getElementById('vignetteFlash'),
-          screenLevel: document.getElementById('screen-level'),
-          screenMode: document.getElementById('screen-mode'),
-          screenGame: document.getElementById('screen-game'),
-          screenResult: document.getElementById('screen-result'),
-          screenHistory: document.getElementById('screen-history'),
-          modeLevelBadge: document.getElementById('modeLevelBadge'),
-          hudLevelBadge: document.getElementById('hudLevelBadge'),
-          hudQNum: document.getElementById('hudQNum'),
-          hudQTotal: document.getElementById('hudQTotal'),
-          hudCombo: document.getElementById('hudCombo'),
-          hudComboVal: document.getElementById('hudComboVal'),
-          hudRankBadge: document.getElementById('hudRankBadge'),
-          hudRankVal: document.getElementById('hudRankVal'),
-          hudScore: document.getElementById('hudScore'),
-          hudLives: document.getElementById('hudLives'),
-          progressBar: document.getElementById('progressBar'),
-          liveStrip: document.getElementById('liveStrip'),
-          analogClock: document.getElementById('analogClock'),
-          answerReveal: document.getElementById('answerReveal'),
-          targetsGrid: document.getElementById('targetsGrid'),
-          shortAnswerBox: document.getElementById('shortAnswerBox'),
-          shortAnswerInput: document.getElementById('shortAnswerInput'),
-          btnSubmitShort: document.getElementById('btnSubmitShort'),
-          rangeHint: document.getElementById('rangeHint'),
-          shootingRange: document.getElementById('shootingRange'),
-          playerAvatar: document.getElementById('playerAvatar'),
-          resultStars: document.getElementById('resultStars'),
-          resultTitle: document.getElementById('resultTitle'),
-          resultMessage: document.getElementById('resultMessage'),
-          soloResultBox: document.getElementById('soloResultBox'),
-          finalScore: document.getElementById('finalScore'),
-          finalCorrect: document.getElementById('finalCorrect'),
-          finalWrong: document.getElementById('finalWrong'),
-          classResultBox: document.getElementById('classResultBox'),
-          finalStandingsList: document.getElementById('finalStandingsList'),
-          perfectBadge: document.getElementById('perfectBadge'),
-          syncStatus: document.getElementById('syncStatus'),
-          btnCopyReport: document.getElementById('btnCopyReport'),
-          btnRetryWrong: document.getElementById('btnRetryWrong'),
-          wrongReviewSection: document.getElementById('wrongReviewSection'),
-          wrongReviewCount: document.getElementById('wrongReviewCount'),
-          wrongReviewList: document.getElementById('wrongReviewList'),
-          historyList: document.getElementById('historyList'),
-          historySubtitle: document.getElementById('historySubtitle'),
-          btnMute: document.getElementById('btnMute'),
-          pinModal: document.getElementById('pinModal'),
-          pinForm: document.getElementById('pinForm'),
-          pinInput: document.getElementById('pinInput'),
-          pinError: document.getElementById('pinError'),
-          historyDetailModal: document.getElementById('historyDetailModal'),
-          historyDetailSummary: document.getElementById('historyDetailSummary'),
-          historyDetailBody: document.getElementById('historyDetailBody')
+        // Filter Catalog
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.filter-btn').forEach(b => { b.classList.remove('btn-blue'); b.classList.add('btn-white'); });
+            btn.classList.remove('btn-white'); btn.classList.add('btn-blue');
+            renderCatalog(btn.dataset.filter);
+          });
+        });
+
+        // Accordion
+        document.querySelectorAll('#rumusAccordion .acc-item').forEach(item => {
+          item.querySelector('.acc-trigger').addEventListener('click', () => {
+            const wasOpen = item.classList.contains('open');
+            document.querySelectorAll('#rumusAccordion .acc-item').forEach(o => o.classList.remove('open'));
+            if (!wasOpen) item.classList.add('open');
+          });
+        });
+
+        // Pick Level -> Mode Overlay
+        const openMode = lv => {
+          gameLevel = lv;
+          $('modeLevelBadge').textContent = lv === 1 ? 'LV.1 • 144 SOAL' : 'LV.2 • 576 SOAL';
+          $('modeLevelBadge').className = `blox-badge text-white ${lv === 1 ? 'bg-green-500' : 'bg-amber-500'}`;
+          $('modeOverlay').classList.remove('hidden');
         };
+        $('btnPickLevel1').addEventListener('click', () => openMode(1));
+        $('btnPickLevel2').addEventListener('click', () => openMode(2));
+        $('btnModeClose').addEventListener('click', () => $('modeOverlay').classList.add('hidden'));
 
-        document.getElementById('btnLevel1').addEventListener('click', function () {
-          gameLevel = 1;
-          el.modeLevelBadge.textContent = 'Level 1: Kelipatan 5';
-          el.modeLevelBadge.className = 'pill pill-green';
-          showScreen('mode');
-        });
-        document.getElementById('btnLevel2').addEventListener('click', function () {
-          gameLevel = 2;
-          el.modeLevelBadge.textContent = 'Level 2: Spesifik';
-          el.modeLevelBadge.className = 'pill pill-amber';
-          showScreen('mode');
-        });
-        document.getElementById('btnBackToLevel').addEventListener('click', function () { showScreen('level'); });
-        document.getElementById('btnModeSolo').addEventListener('click', function () { gameMode = 'solo'; startGame(false, null); });
-        document.getElementById('btnModeClass').addEventListener('click', function () { gameMode = 'class'; startGame(false, null); });
-        document.getElementById('btnModeShort').addEventListener('click', function () { gameMode = 'short'; startGame(false, null); });
-        el.shortAnswerBox.addEventListener('submit', function (e) { e.preventDefault(); handleShortAnswerSubmit(); });
+        // Start Modes
+        $('btnStartSolo').addEventListener('click', () => { gameMode = 'solo'; startGame(false); });
+        $('btnStartClass').addEventListener('click', () => { gameMode = 'class'; startGame(false); });
+        $('btnStartShort').addEventListener('click', () => { gameMode = 'short'; startGame(false); });
+        $('shortAnswerForm').addEventListener('submit', e => { e.preventDefault(); handleShort(); });
 
-        document.getElementById('btnGameMenu').addEventListener('click', goToMenu);
-        document.getElementById('btnResultMenu').addEventListener('click', goToMenu);
-        document.getElementById('btnPlayAgain').addEventListener('click', function () { startGame(false, null); });
-        document.getElementById('btnLaporWA').addEventListener('click', laporBundaWA);
-        el.btnCopyReport.addEventListener('click', copyReportText);
+        // Game HUD buttons
+        $('btnGameMenu').addEventListener('click', () => { clearTimeout(timerId); $('gameOverlay').classList.add('hidden'); });
+        $('btnMute').addEventListener('click', () => { isMuted = !isMuted; $('btnMute').textContent = isMuted ? '🔇' : '🔊'; });
 
-        document.getElementById('btnOpenHistory').addEventListener('click', function () {
-          el.pinInput.value = '';
-          el.pinError.textContent = '';
-          el.pinModal.classList.remove('hidden');
-          setTimeout(function () { el.pinInput.focus(); }, 60);
-        });
-        document.getElementById('btnPinCancel').addEventListener('click', function () { el.pinModal.classList.add('hidden'); });
-        el.pinForm.addEventListener('submit', function (e) {
-          e.preventDefault();
-          if (el.pinInput.value.trim() === PIN_BUNDA) {
-            el.pinModal.classList.add('hidden');
-            showScreen('history');
-            loadHistory();
-          } else {
-            el.pinError.textContent = 'PIN salah! Gunakan 1234';
-            el.pinInput.value = '';
-            el.pinInput.focus();
+        // Result buttons
+        $('btnResHome').addEventListener('click', () => $('resultOverlay').classList.add('hidden'));
+        $('btnResPlayAgain').addEventListener('click', () => startGame(false));
+        $('btnResRetryWrong').addEventListener('click', () => { if (wrongQs.length) startGame(true, wrongQs.map(w => w.q)); });
+        $('btnResWA').addEventListener('click', () => { if (lastRec) sendWA(lastRec); });
+
+        // History Overlay & Modal
+        const openHist = () => { $('historyOverlay').classList.remove('hidden'); renderHistoryList(); syncFromSheet(); };
+        $('btnNavHistory').addEventListener('click', openHist);
+        $('btnOpenHistory').addEventListener('click', openHist);
+        $('btnHistBack').addEventListener('click', () => $('historyOverlay').classList.add('hidden'));
+        $('btnHistRefresh').addEventListener('click', syncFromSheet);
+        $('btnModalClose').addEventListener('click', () => $('detailModal').classList.add('hidden'));
+        $('detailModal').addEventListener('click', e => { if (e.target === $('detailModal')) $('detailModal').classList.add('hidden'); });
+        $('btnModalWA').addEventListener('click', () => { if (activeModalRec) sendWA(activeModalRec); });
+
+        // Keyboard shortcuts & Pointer tracking on Baseplate
+        document.addEventListener('keydown', e => {
+          if ($('gameOverlay').classList.contains('hidden') || answering || gameMode === 'short') return;
+          const map = { '1': 0, '2': 1, '3': 2, '4': 3, a: 0, b: 1, c: 2, d: 3 };
+          const k = String(e.key || '').toLowerCase();
+          if (k in map) {
+            const btns = $('targetsGrid').querySelectorAll('.crate-target');
+            if (btns[map[k]]) btns[map[k]].click();
           }
         });
-
-        document.getElementById('btnHistoryBack').addEventListener('click', function () { showScreen('level'); });
-        document.getElementById('btnHistoryRefresh').addEventListener('click', loadHistory);
-        document.getElementById('btnDetailClose').addEventListener('click', function () { el.historyDetailModal.classList.add('hidden'); });
-        el.historyDetailModal.addEventListener('click', function (e) {
-          if (e.target === el.historyDetailModal) el.historyDetailModal.classList.add('hidden');
+        document.addEventListener('pointermove', e => {
+          if ($('gameOverlay').classList.contains('hidden') || answering) return;
+          const rect = $('shootingRange').getBoundingClientRect();
+          if (rect.width > 0) $('playerBlox').style.left = Math.max(10, Math.min(90, ((e.clientX - rect.left) / rect.width) * 100)) + '%';
         });
-
-        el.btnRetryWrong.addEventListener('click', function () {
-          if (wrongQuestions.length === 0) return;
-          startGame(true, wrongQuestions.map(function (item) { return item.question; }));
-        });
-        el.btnMute.addEventListener('click', function () {
-          isMuted = !isMuted;
-          el.btnMute.textContent = isMuted ? '🔇' : '🔊';
-        });
-
-        document.addEventListener('keydown', function (e) {
-          if (!el.screenGame.classList.contains('active') || isAnswering || gameMode === 'short') return;
-          var keyMap = { '1': 0, '2': 1, '3': 2, '4': 3, 'a': 0, 'b': 1, 'c': 2, 'd': 3 };
-          var k = String(e.key || '').toLowerCase();
-          if (k in keyMap) {
-            var btns = el.targetsGrid.querySelectorAll('.crate-card');
-            if (btns[keyMap[k]]) btns[keyMap[k]].click();
-          }
-        });
-
-        document.addEventListener('pointermove', function (e) {
-          if (!el.screenGame.classList.contains('active') || isAnswering) return;
-          var rect = el.shootingRange.getBoundingClientRect();
-          if (rect.width <= 0) return;
-          var pct = Math.max(8, Math.min(92, ((e.clientX - rect.left) / rect.width) * 100));
-          el.playerAvatar.style.left = pct + '%';
-        });
-
-        window.addEventListener('resize', resizeCanvases);
-        resizeCanvases();
-        animateLoop();
       });
     })();
   </script>
 </body>
-  <script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js');
-  }
-  </script>
 </html>
+```
