@@ -1,0 +1,17 @@
+{
+  "name": "Yusuf's Blox Time Shooter",
+  "short_name": "Time Shooter",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#38bdf8",
+  "theme_color": "#0ea5e9",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "yusuf-icon.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
