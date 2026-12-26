@@ -921,15 +921,69 @@
       function saveHistory(list) {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 50))); } catch (e) {}
       }
-      function syncFromSheet() {
-        historyData = loadHistory();
-        $('histSubtitle').textContent = 'Terhubung ke data perangkat • Ketuk kartu untuk detail';
+        async function syncFromSheet() {
+    $('histSubtitle').textContent = '⏳ Menghubungkan ke Google Sheets Bunda...';
+    try {
+      const res = await fetch(SHEET_API_URL + '?t=' + Date.now(), {
+        method: 'GET',
+        redirect: 'follow'
+      });
+      const raw = await res.json();
+      const rows = Array.isArray(raw) ? raw : (raw.data || raw.rows || raw.history || []);
+      if (rows.length > 0) {
+        historyData = rows.map(r => {
+          let wrongs = [];
+          if (Array.isArray(r.wrongs)) {
+            wrongs = r.wrongs;
+          } else if (typeof r.wrongs === 'string' && r.wrongs.trim()) {
+            try { wrongs = JSON.parse(r.wrongs); } catch (e) { wrongs = []; }
+          } else if (typeof r.detail === 'string' && r.detail.trim()) {
+            try { wrongs = JSON.parse(r.detail); } catch (e) { wrongs = []; }
+          }
+          return {
+            date: r.date || r.waktu || r.timestamp || '-',
+            levelLabel: r.levelLabel || r.level || 'Lv.1 Kelipatan 5',
+            modeLabel: r.modeLabel || r.mode || 'Solo',
+            correct: Number(r.correct ?? r.benar ?? 0),
+            wrong: Number(r.wrong ?? r.salah ?? 0),
+            score: Number(r.score ?? r.skor ?? 0),
+            wrongs: wrongs
+          };
+        });
+        saveHistory(historyData);
+        $('histSubtitle').textContent = 'Terhubung ke Google Sheets Bunda • Ketuk kartu untuk detail';
         renderHistoryList();
+        return;
       }
-      function pushToSheet(rec) {
-        // Siap diaktifkan saat di-deploy ke GitHub Pages menggunakan SHEET_API_URL
-        void rec;
-      }
+    } catch (e) {
+      console.warn('Gagal ambil Sheet:', e);
+    }
+    historyData = loadHistory();
+    $('histSubtitle').textContent = 'Mode offline (data perangkat) • Ketuk kartu untuk detail';
+    renderHistoryList();
+        }
+  async function pushToSheet(rec) {
+    try {
+      await fetch(SHEET_API_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'save',
+          name: 'Yusuf',
+          date: rec.date,
+          levelLabel: rec.levelLabel,
+          modeLabel: rec.modeLabel,
+          correct: rec.correct,
+          wrong: rec.wrong,
+          score: rec.score,
+          wrongs: JSON.stringify(rec.wrongs || [])
+        })
+      });
+    } catch (e) {
+      console.warn('Gagal kirim ke Sheet:', e);
+    }
+  }
       function sendWA(rec) {
         const levelMode = `${rec.levelLabel} - ${rec.modeLabel}`;
         let msg = `Assalamualaikum Ibu , laporan kuis Yusuf selesai! 🎉\n\n`;
